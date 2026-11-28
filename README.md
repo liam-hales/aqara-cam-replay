@@ -1,6 +1,6 @@
 > ### AI Generated 🤖
 >
-> This project has been built using AI and was created as a proof of concept, none of the code has been written by me. My involvement has been limited to the high level design and tech decisions, unlike my other projects which have been built either by hand or alongside AI keeping me close to the code
+> _This project has been built using AI and was created as a proof of concept, none of the code has been written by me. My involvement has been limited to the high level design and tech decisions, unlike my other projects which have been built either by hand or alongside AI keeping me close to the code_
 
 <br/>
 <br/>
@@ -49,7 +49,7 @@ The cameras split activity into multiple short files with gaps between them whil
 
 # API 🔌
 
-All of the data is available from the API at `http://<pi-address>:3000/api`, so it can be used for other integrations. The web app uses this same API to load its data in the browser, there are no server actions.
+All of the data is available from the API at `http://<pi-address>:8460/api`, so it can be used for other integrations. The web app uses this same API to load its data in the browser, there are no server actions.
 
 The API is documented using [Swagger UI], which lists every endpoint along with its params, request body and responses, and each endpoint can be tried out straight from the docs.
 
@@ -77,7 +77,7 @@ $ docker build -t aqara-cam-replay .
 
 | Container         | Description                                                                                      |
 | ----------------- | ------------------------------------------------------------------------------------------------ |
-| Port `3000`       | The web app and API                                                                              |
+| Port `8460`       | The web app and API                                                                              |
 | Volume `/footage` | The Aqara footage directory which contains a directory for each camera, it can be read-only      |
 | Volume `/data`    | The database and thumbnails, mount a volume here so they are kept when the container is replaced |
 

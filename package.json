@@ -14,8 +14,8 @@
   ],
   "packageManager": "yarn@4.18.1",
   "scripts": {
-    "start:dev": "next dev",
-    "start:prod": "next start",
+    "start:dev": "next dev -p 8460",
+    "start:prod": "next start -p 8460",
     "build": "next build",
     "lint": "eslint",
     "cleanup": "rm -rf .next/"

@@ -49,11 +49,15 @@ ENV DATA_DIR=/data
 # address of `HOSTNAME`, so set it to listen on every network interface instead
 ENV HOSTNAME=0.0.0.0
 
+# Use an uncommon port instead of the Next.js default of `3000`
+# so it doesn't clash with other apps running on the same host
+ENV PORT=8460
+
 # Copy the standalone server and the static files, which are
 # not included in the standalone output by Next.js
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 
-EXPOSE 3000
+EXPOSE 8460
 
 CMD ["node", "server.js"]
