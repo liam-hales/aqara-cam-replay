@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json.schemastore.org/package",
+  "name": "aqara-cam-replay",
+  "description": "Self-hosted web app used to replay Aqara camera event footage backed up to a NAS.",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=26.13",
+    "npm": ">=11.20"
+  },
+  "os": [
+    "darwin",
+    "linux"
+  ],
+  "packageManager": "yarn@4.18.1",
+  "scripts": {
+    "start:dev": "next dev",
+    "start:prod": "next start",
+    "build": "next build",
+    "lint": "eslint",
+    "cleanup": "rm -rf .next/"
+  },
+  "dependencies": {
+    "@headlessui/react": "^2.2.10",
+    "@tailwindcss/postcss": "^4.3.5",
+    "cron": "^4.4.2",
+    "lokijs": "^1.5.12",
+    "lucide-react": "^1.70.0",
+    "next": "^16.4.5",
+    "next-themes": "^0.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@next/eslint-plugin-next": "^16.4.5",
+    "@stylistic/eslint-plugin": "^5.10.0",
+    "@types/lokijs": "^1.5.14",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.14.0",
+    "eslint-import-resolver-typescript": "^4.4.5",
+    "eslint-plugin-import-x": "^4.17.1",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.72.1"
+  }
+}

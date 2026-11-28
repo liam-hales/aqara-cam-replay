@@ -1,0 +1,24 @@
+# Dependencies
+node_modules
+.yarn/*
+
+# Environment
+.env*
+
+# Misc
+.DS_Store
+**/.DS_Store
+.claude
+
+# Build
+.next
+
+# Data
+data
+
+# Test footage
+demo-nas
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts

@@ -1,0 +1,76 @@
+@import 'tailwindcss';
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility enter-up {
+  @apply
+    transition-[opacity,transform]
+    duration-800
+    ease-out;
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+@utility enter-down {
+  @apply
+    transition-[opacity,transform]
+    duration-800
+    ease-out;
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-28px);
+  }
+}
+
+@theme {
+  --font-serif: var(--serif-font);
+  --font-mono: var(--mono-font);
+  --default-font-family: var(--font-serif);
+
+  --animate-spin: spin 400ms linear infinite;
+
+  --color-accent: #cc785c;
+  --color-accent-hover: #a9583e;
+  --color-content-primary: #141413;
+  --color-content-secondary: #8e8b82;
+  --color-content-error: #b1391f;
+  --color-outline: #e6dfd8;
+  --color-outline-error: #e8cfc2;
+  --color-divider: #e6dfd8;
+  --color-hover: #efe9de;
+  --color-hover-error: #e8cfc2;
+  --color-disabled: #e6dfd8;
+  --color-surface-high: #ffffff;
+  --color-surface-mid: #f5f0e8;
+  --color-surface-low: #efe9de;
+  --color-surface-error: #f7ece6;
+  --color-base: #faf9f5;
+}
+
+.dark {
+  --color-content-primary: #faf9f5;
+  --color-content-secondary: #a09d96;
+  --color-content-error: #e79a85;
+  --color-outline: #2a2825;
+  --color-outline-error: #43302a;
+  --color-divider: #1f1e1b;
+  --color-hover: #33302c;
+  --color-hover-error: #43302a;
+  --color-disabled: #33302c;
+  --color-surface-high: #1f1e1b;
+  --color-surface-mid: #1f1e1b;
+  --color-surface-low: #252320;
+  --color-surface-error: #2a1f1b;
+  --color-base: #181715;
+}
