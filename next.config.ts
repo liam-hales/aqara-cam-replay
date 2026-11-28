@@ -14,6 +14,16 @@ const nextConfig: NextConfig = {
     'lokijs',
     'cron',
   ],
+  turbopack: {
+    rules: {
+      // Import HTML files as a string, used to serve
+      // the API docs page from its route handler
+      // eslint-disable-next-line @typescript-eslint/naming-convention -- The rule key is a file glob
+      '*.html': {
+        type: 'text',
+      },
+    },
+  },
 };
 
 export default nextConfig;

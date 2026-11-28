@@ -29,3 +29,13 @@ export interface ClipRouteContext {
     readonly time: string;
   }>;
 }
+
+/**
+ * Describes the context passed to the API route handler
+ * which is used to serve the Swagger UI files for the API docs
+ */
+export interface DocsAssetRouteContext {
+  readonly params: Promise<{
+    readonly file: string;
+  }>;
+}

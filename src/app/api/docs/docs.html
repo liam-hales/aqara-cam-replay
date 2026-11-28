@@ -1,0 +1,54 @@
+<!doctype html>
+<!--
+  The Swagger UI page used to render the API docs from the OpenAPI document,
+  served by the `/api/docs` route handler which imports this file as a string
+
+  - The theme follows the theme chosen in the web app, which `next-themes`
+    stores in local storage, using the Swagger UI `dark-mode` class
+  - The Swagger UI files are served from `/api/docs/assets`
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Aqara Cam Replay API</title>
+    <link rel="stylesheet" href="/api/docs/assets/swagger-ui.css" />
+    <style>
+      body {
+        margin: 0;
+      }
+    </style>
+    <script>
+      const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+      const updateTheme = () => {
+        let theme = null;
+
+        try {
+          theme = window.localStorage.getItem('theme');
+        }
+        catch {}
+
+        const isDark = (theme === 'dark') || (theme !== 'light' && media.matches);
+        document.documentElement.classList.toggle('dark-mode', isDark);
+      };
+
+      updateTheme();
+      media.addEventListener('change', updateTheme);
+      window.addEventListener('storage', updateTheme);
+    </script>
+  </head>
+  <body>
+    <div id="swagger-ui"></div>
+    <script src="/api/docs/assets/swagger-ui-bundle.js"></script>
+    <script>
+      window.ui = SwaggerUIBundle({
+        url: '/api/docs/openapi.json',
+        dom_id: '#swagger-ui',
+        deepLinking: true,
+        displayRequestDuration: true,
+      });
+    </script>
+  </body>
+</html>

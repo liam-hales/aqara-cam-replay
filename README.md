@@ -49,91 +49,18 @@ The cameras split activity into multiple short files with gaps between them whil
 
 # API 🔌
 
-All of the data is available from a JSON API at `http://<pi-address>:3000/api`, so it can be used by other apps such as Home Assistant. The web app uses this same API to load its data in the browser, there are no server actions.
+All of the data is available from the API at `http://<pi-address>:3000/api`, so it can be used for other integrations. The web app uses this same API to load its data in the browser, there are no server actions.
 
-| Method  | Endpoint                                       | Description                                              |
-| ------- | ---------------------------------------------- | -------------------------------------------------------- |
-| `GET`   | `/api/status`                                  | The status of the footage indexing                       |
-| `GET`   | `/api/settings`                                | The indexing and thumbnail settings                      |
-| `PATCH` | `/api/settings`                                | Change one or more of the settings, see below            |
-| `POST`  | `/api/jobs/scan`                               | Scan the footage straight away                           |
-| `POST`  | `/api/jobs/thumbnails`                         | Generate the next batch of thumbnails straight away      |
-| `GET`   | `/api/cameras`                                 | Every camera found in the footage directory              |
-| `GET`   | `/api/cameras/:cameraId`                       | A single camera                                          |
-| `PATCH` | `/api/cameras/:cameraId`                       | Rename a camera, using the body `{ "name": "Driveway" }` |
-| `PUT`   | `/api/cameras/order`                           | Reorder the cameras, see below                           |
-| `GET`   | `/api/days`                                    | Every day that has footage and its total event count     |
-| `GET`   | `/api/days/:day`                               | The events recorded by every camera on a single day      |
-| `GET`   | `/api/video/:cameraId/:day/:time`              | A single clip video, supports HTTP range requests        |
-| `GET`   | `/api/thumbnail/:cameraId/:day/:time`          | A single clip thumbnail                                  |
-| `GET`   | `/api/download/:cameraId/:day/:time`           | The whole event that contains the clip as one `.mp4`     |
+The API is documented using [Swagger UI], which lists every endpoint along with its params, request body and responses, and each endpoint can be tried out straight from the docs.
 
-- `cameraId` is the camera directory name, for example `lumi3.a2bec7bc9f18b672`
-- `day` is the day directory name in the `YYYYMMDD` format, for example `20260830`
-- `time` is the clip file name without the extension in the `HHmmss` format, for example `001255`
+| Endpoint                 | Description                                                                                         |
+| ------------------------ | --------------------------------------------------------------------------------------------------- |
+| `/api/docs`              | The Swagger UI API docs                                                                             |
+| `/api/docs/openapi.json` | The [OpenAPI] spec the docs are built from, which can be imported into other tools such as Postman |
 
-Each event in `/api/days/:day` is made up of one or more clips, where `start` and `end` are the number of seconds into the day. Use the clip `time` to build the video, thumbnail and download URLs.
+The OpenAPI spec is defined in [`openApi.ts`](/src/server/openApi.ts), where the params and request bodies are generated from the same [Zod] schemas the API uses to validate them, so the docs stay in sync with the API.
 
-```sh
-$ curl http://<pi-address>:3000/api/days/20260830
-{
-  "day": "20260830",
-  "cameras": [
-    {
-      "cameraId": "lumi3.a2bec7bc9f18b672",
-      "events": [
-        {
-          "id": "20260830-001255",
-          "start": 775,
-          "end": 787,
-          "clips": [
-            {
-              "time": "001255",
-              "start": 775,
-              "duration": 12,
-              "hasThumbnail": true
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-Renaming a camera with an empty name removes the name.
-
-```sh
-$ curl -X PATCH http://<pi-address>:3000/api/cameras/lumi3.a2bec7bc9f18b672 -d '{ "name": "Back Garden" }'
-{ "id": "lumi3.a2bec7bc9f18b672", "name": "Back Garden" }
-```
-
-Reordering the cameras takes the camera IDs in their new order and returns the cameras in that order, any cameras that are not given are put after them. Both `/api/cameras` and `/api/days/:day` list the cameras in this order.
-
-```sh
-$ curl -X PUT http://<pi-address>:3000/api/cameras/order -d '{ "cameraIds": ["lumi3.b0bbf63164a56aa4", "lumi3.a2bec7bc9f18b672"] }'
-[{ "id": "lumi3.b0bbf63164a56aa4", "name": "Driveway" }, { "id": "lumi3.a2bec7bc9f18b672", "name": "Back Garden" }]
-```
-
-Changing the settings takes any of `scanInterval`, `thumbnailInterval` and `isThumbnailsEnabled`, and returns all of the settings. The intervals are in minutes and must be one of `1`, `5`, `15`, `30` or `60`, the cron jobs switch to the new intervals straight away without a restart.
-
-```sh
-$ curl -X PATCH http://<pi-address>:3000/api/settings -d '{ "scanInterval": 15 }'
-{ "scanInterval": 15, "thumbnailInterval": 1, "isThumbnailsEnabled": true }
-```
-
-Running a job straight away returns the status rather than waiting for a long scan or thumbnail batch to finish, poll `/api/status` to see when it has. The `scannedAt` and `thumbnailsGeneratedAt` timestamps, in milliseconds, are when each job last finished.
-
-```sh
-$ curl -X POST http://<pi-address>:3000/api/jobs/scan
-{ "isScanning": true, "hasScanned": true, "isGeneratingThumbnails": false, "isThumbnailBatchRunning": false, "scannedAt": 1795884405853, "thumbnailsGeneratedAt": 1795884414924 }
-```
-
-Errors are returned with the relevant status code, such as `400` for invalid params and `404` when something is not found.
-
-```json
-{ "error": "Camera not found" }
-```
+> 📝 _**NOTE** — The Swagger UI files are served by the app rather than a CDN, so the docs work without an internet connection_
 
 > ⚠️ _**WARNING** — The API has no authentication, the same as the web app, so it should only be accessible from the local network_
 
@@ -267,5 +194,8 @@ Check out the [`yarn up`] and [`yarn upgrade-interactive`] docs or use the `--he
 [Corepack]: https://nodejs.org/api/corepack.html
 [FFmpeg]: https://ffmpeg.org
 [LokiJS]: https://github.com/techfort/LokiJS
+[Swagger UI]: https://swagger.io/tools/swagger-ui
+[OpenAPI]: https://www.openapis.org
+[Zod]: https://zod.dev
 [`yarn up`]: https://yarnpkg.com/cli/up
 [`yarn upgrade-interactive`]: https://yarnpkg.com/cli/upgrade-interactive

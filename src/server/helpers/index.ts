@@ -6,6 +6,7 @@ import dbRemove from './database/dbRemove.helper';
 import findCameras from './findCameras.helper';
 import findSettings from './findSettings.helper';
 import toCronTime from './toCronTime.helper';
+import toJsonSchema from './toJsonSchema.helper';
 import parsePreferences from './parsePreferences.helper';
 import readDuration from './readDuration.helper';
 import scanFootage from './scanFootage.helper';
@@ -25,6 +26,7 @@ export {
   findCameras,
   findSettings,
   toCronTime,
+  toJsonSchema,
   parsePreferences,
   readDuration,
   scanFootage,

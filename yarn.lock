@@ -923,6 +923,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@scarf/scarf@npm:=1.4.0":
+  version: 1.4.0
+  resolution: "@scarf/scarf@npm:1.4.0"
+  checksum: 10/1b39a18fa29e91cfbc134c588e20c5f01a1b21ec4473614123801155b48378e9c3bf72adaca8c67e433ae951ab653268e9502cc5733230d8927532f74a6b89c9
+  languageName: node
+  linkType: hard
+
 "@stylistic/eslint-plugin@npm:^5.10.0":
   version: 5.10.0
   resolution: "@stylistic/eslint-plugin@npm:5.10.0"
@@ -1550,6 +1557,7 @@ __metadata:
     next-themes: "npm:^0.4.6"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
+    swagger-ui-dist: "npm:^5.36.0"
     tailwindcss: "npm:^4.3.5"
     typescript: "npm:^6.0.3"
     typescript-eslint: "npm:^8.72.1"
@@ -4220,6 +4228,15 @@ __metadata:
   version: 1.0.0
   resolution: "supports-preserve-symlinks-flag@npm:1.0.0"
   checksum: 10/a9dc19ae2220c952bd2231d08ddeecb1b0328b61e72071ff4000c8384e145cc07c1c0bdb3b5a1cb06e186a7b2790f1dee793418b332f6ddf320de25d9125be7e
+  languageName: node
+  linkType: hard
+
+"swagger-ui-dist@npm:^5.36.0":
+  version: 5.36.0
+  resolution: "swagger-ui-dist@npm:5.36.0"
+  dependencies:
+    "@scarf/scarf": "npm:=1.4.0"
+  checksum: 10/454198d7afb7164c050936838378603826443790b1ad6ef95f69741ba98222c22e2e7e887a43dae7ff195104e63f317d298a01192a02442e6e34d5763346a5db
   languageName: node
   linkType: hard
 
