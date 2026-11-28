@@ -12,6 +12,10 @@
     "darwin",
     "linux"
   ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/liam-hales/aqara-cam-replay.git"
+  },
   "packageManager": "yarn@4.18.1",
   "scripts": {
     "start:dev": "next dev -p 8460",
