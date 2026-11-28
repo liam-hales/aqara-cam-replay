@@ -1,5 +1,8 @@
-> ⚠️ _**WARNING** — This project has been vibe coded using AI, none of the code has been written by me. My involvement has been limited to the high level design and tech decisions, unlike my other projects which have been built either by hand or alongside AI keeping me close to the code_
+> ### AI Generated 🤖
+>
+> This project has been built using AI and was created as a proof of concept, none of the code has been written by me. My involvement has been limited to the high level design and tech decisions, unlike my other projects which have been built either by hand or alongside AI keeping me close to the code
 
+<br/>
 <br/>
 
 # Aqara Cam Replay
