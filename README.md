@@ -47,6 +47,112 @@ The cameras split activity into multiple short files with gaps between them whil
 <br/>
 <br/>
 
+# Installation 🛠️
+
+There are two ways to install and run the app on the host, such as a Raspberry Pi, depending on your specific needs. Either way the app is available at `http://<pi-address>:8460` once it has started.
+
+- [Docker](#docker-) — Runs the app in a container which includes Node.js and FFmpeg, so nothing else needs to be installed on the host
+- [Manual](#manual) — Runs the app directly on the host, which requires Node.js and FFmpeg to be installed
+
+> ⚠️ _**WARNING** — Node.js 26 requires a 64-bit OS, so on a Raspberry Pi use a 64-bit OS such as Raspberry Pi OS (64-bit)_
+
+> 📝 _**NOTE** — The NAS footage directory must already be mounted on the host, such as at `/mnt/nas/aqara_video`, the app does not connect to the NAS itself_
+
+## Docker 🐳
+
+The [`Dockerfile`](/Dockerfile) builds the app into an image that includes FFmpeg. Docker can build the image straight from the GitHub repo URL, so the repo does not need to be cloned onto the host. The container can be run using either [Docker Compose](#docker-compose) or the [Docker CLI](#docker-cli), mounting the below port and volumes.
+
+| Container         | Description                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------ |
+| Port `8460`       | The web app and API                                                                              |
+| Volume `/footage` | The Aqara footage directory which contains a directory for each camera, it can be read-only      |
+| Volume `/data`    | The database and thumbnails, mount a volume here so they are kept when the container is replaced |
+
+> 📝 _**NOTE** — The image is built from the `main` branch by default, add `#<branch-or-tag>` to the end of the repo URL to build a specific version_
+
+### Docker Compose
+
+1. Create a `compose.yaml` file, replacing `/mnt/nas/aqara_video` with the path to the footage directory on the host
+
+```yaml
+services:
+  aqara-cam-replay:
+    build: https://github.com/liam-hales/aqara-cam-replay.git
+    container_name: aqara-cam-replay
+    restart: unless-stopped
+    ports:
+      - 8460:8460
+    volumes:
+      - /mnt/nas/aqara_video:/footage:ro
+      - ./data:/data
+```
+
+2. Run `docker compose up -d` in the same directory as the `compose.yaml` file to build the image and start the container
+
+```sh
+$ docker compose up -d
+```
+
+> 📝 _**NOTE** — To update the app, run `docker compose up -d --build` which re-builds the image from the latest commit and re-creates the container_
+
+### Docker CLI
+
+1. Run `docker build` to build the image
+
+```sh
+$ docker build -t aqara-cam-replay https://github.com/liam-hales/aqara-cam-replay.git
+```
+
+2. Run `docker run` to start the container, replacing `/mnt/nas/aqara_video` with the path to the footage directory on the host
+
+```sh
+$ docker run -d \
+    --name aqara-cam-replay \
+    --restart unless-stopped \
+    -p 8460:8460 \
+    -v /mnt/nas/aqara_video:/footage:ro \
+    -v aqara-cam-replay-data:/data \
+    aqara-cam-replay
+```
+
+> 📝 _**NOTE** — To update the app, re-run `docker build`, then remove the container using `docker rm -f aqara-cam-replay` and re-run `docker run`_
+
+## Manual
+
+1. Clone the repo onto the host
+
+```sh
+$ git clone https://github.com/liam-hales/aqara-cam-replay.git
+$ cd aqara-cam-replay
+```
+
+2. Follow the [Install Node.js](#install-nodejs) and [Install Dependencies](#install-dependencies) steps from the local development section
+3. Install [FFmpeg] using the package manager for the host OS
+
+```sh
+$ sudo apt install ffmpeg
+```
+
+4. Create a `.env` file in the project root, replacing `/mnt/nas/aqara_video` with the path to the footage directory on the host, see [Setup Environment](#setup-environment) for more info
+
+```sh
+FOOTAGE_DIR = '/mnt/nas/aqara_video'
+DATA_DIR = './data'
+```
+
+5. Run `yarn build` to build the app for production
+6. Run `yarn start:prod` to start the production server
+
+```sh
+$ yarn build
+$ yarn start:prod
+```
+
+> 📝 _**NOTE** — The server only runs while the terminal is open, so use a process manager such as `systemd` to keep it running in the background and start it when the host boots_
+
+<br/>
+<br/>
+
 # API 🔌
 
 All of the data is available from the API at `http://<pi-address>:8460/api`, so it can be used for other integrations. The web app uses this same API to load its data in the browser, there are no server actions.
@@ -63,25 +169,6 @@ The OpenAPI spec is defined in [`openApi.ts`](/src/server/openApi.ts), where the
 > 📝 _**NOTE** — The Swagger UI files are served by the app rather than a CDN, so the docs work without an internet connection_
 
 > ⚠️ _**WARNING** — The API has no authentication, the same as the web app, so it should only be accessible from the local network_
-
-<br/>
-<br/>
-
-# Docker 🐳
-
-The [`Dockerfile`](/Dockerfile) builds the app into an image that includes FFmpeg, so neither Node.js nor FFmpeg need to be installed on the host. It can be run however suits your setup, such as `docker run` or Docker Compose.
-
-```sh
-$ docker build -t aqara-cam-replay .
-```
-
-| Container         | Description                                                                                      |
-| ----------------- | ------------------------------------------------------------------------------------------------ |
-| Port `8460`       | The web app and API                                                                              |
-| Volume `/footage` | The Aqara footage directory which contains a directory for each camera, it can be read-only      |
-| Volume `/data`    | The database and thumbnails, mount a volume here so they are kept when the container is replaced |
-
-> ⚠️ _**WARNING** — Node.js 26 requires a 64-bit OS, so on a Raspberry Pi use a 64-bit OS such as Raspberry Pi OS (64-bit)_
 
 <br/>
 <br/>
