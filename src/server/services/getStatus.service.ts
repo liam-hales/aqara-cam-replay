@@ -11,6 +11,9 @@ const getStatus = async (): Promise<IndexStatus> => {
     isScanning: indexStatus.isScanning,
     hasScanned: indexStatus.hasScanned,
     isGeneratingThumbnails: indexStatus.isGeneratingThumbnails,
+    isThumbnailBatchRunning: indexStatus.isThumbnailBatchRunning,
+    scannedAt: indexStatus.scannedAt,
+    thumbnailsGeneratedAt: indexStatus.thumbnailsGeneratedAt,
     error: indexStatus.error,
   };
 };

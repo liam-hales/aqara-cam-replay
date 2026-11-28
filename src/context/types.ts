@@ -1,5 +1,5 @@
 import { RefObject } from 'react';
-import { Camera, Clip, DayData, DaySummary, FootageEvent, IndexStatus, Speed } from '../types';
+import { Camera, Clip, DayData, DaySummary, FootageEvent, IndexStatus, Preferences, Settings, Speed } from '../types';
 
 /**
  * Describes the video slots used to play the footage, one slot plays
@@ -29,6 +29,8 @@ export interface SeekOptions {
 export interface PlayerState {
   readonly environment: 'client' | 'server';
   readonly status: IndexStatus;
+  readonly settings: Settings;
+  readonly preferences: Preferences;
   readonly cameras: Camera[];
   readonly days: DaySummary[];
   readonly dayData?: DayData;
@@ -54,6 +56,34 @@ export interface PlayerState {
  * for the `PlayerContext`
  */
 export interface PlayerActions {
+  /**
+   * Used to update one or more of the app settings,
+   * which are shared by every browser
+   *
+   * @param settings The settings to change
+   */
+  readonly updateSettings: (settings: Partial<Settings>) => Promise<void>;
+
+  /**
+   * Used to update one or more of the playback preferences,
+   * which are saved in this browser and used on the next load
+   *
+   * @param preferences The preferences to change
+   */
+  readonly updatePreferences: (preferences: Partial<Preferences>) => void;
+
+  /**
+   * Used to scan the footage straight away
+   * rather than waiting for the next scan
+   */
+  readonly scanNow: () => Promise<void>;
+
+  /**
+   * Used to generate the next batch of thumbnails
+   * straight away rather than waiting for the next batch
+   */
+  readonly generateThumbnailsNow: () => Promise<void>;
+
   /**
    * Used to select the day to play
    * the footage from

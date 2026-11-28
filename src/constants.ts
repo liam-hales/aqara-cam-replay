@@ -1,3 +1,5 @@
+import { Preferences, Settings } from './types';
+
 /**
  * Defines the different
  * app themes
@@ -26,6 +28,7 @@ export const collectionNames = [
   'cameras',
   'clips',
   'days',
+  'settings',
 ] as const;
 
 /**
@@ -59,10 +62,17 @@ export const minTimelineSpan = 60;
 export const timelineHeightCookie = 'timeline-height';
 
 /**
- * The number of seconds the timeline
- * height cookie is kept for
+ * The name of the cookie used to remember the playback preferences,
+ * a cookie is used rather than local storage so the preferences can
+ * be read when the page is rendered
  */
-export const timelineHeightMaxAge = 31536000;
+export const preferencesCookie = 'preferences';
+
+/**
+ * The number of seconds the
+ * app cookies are kept for
+ */
+export const cookieMaxAge = 31536000;
 
 /**
  * The number of seconds to seek
@@ -93,3 +103,34 @@ export const thumbnailBatchSize = 250;
  * generated clip thumbnails
  */
 export const thumbnailWidth = 320;
+
+/**
+ * Defines the different intervals, in minutes,
+ * the cron jobs can be set to run at
+ */
+export const intervals = [
+  1,
+  5,
+  15,
+  30,
+  60,
+] as const;
+
+/**
+ * The default app settings, used until the settings have been
+ * changed and for any setting that has not been saved yet
+ */
+export const defaultSettings: Settings = {
+  scanInterval: 1,
+  thumbnailInterval: 1,
+  isThumbnailsEnabled: true,
+};
+
+/**
+ * The default playback preferences, used until the
+ * preferences have been changed in the browser
+ */
+export const defaultPreferences: Preferences = {
+  speed: 1,
+  isMuted: false,
+};

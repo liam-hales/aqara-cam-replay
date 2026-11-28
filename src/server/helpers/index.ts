@@ -4,6 +4,9 @@ import dbInsert from './database/dbInsert.helper';
 import dbUpdate from './database/dbUpdate.helper';
 import dbRemove from './database/dbRemove.helper';
 import findCameras from './findCameras.helper';
+import findSettings from './findSettings.helper';
+import toCronTime from './toCronTime.helper';
+import parsePreferences from './parsePreferences.helper';
 import readDuration from './readDuration.helper';
 import scanFootage from './scanFootage.helper';
 import generateThumbnail from './generateThumbnail.helper';
@@ -20,6 +23,9 @@ export {
   dbUpdate,
   dbRemove,
   findCameras,
+  findSettings,
+  toCronTime,
+  parsePreferences,
   readDuration,
   scanFootage,
   generateThumbnail,

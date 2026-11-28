@@ -35,7 +35,7 @@ aqara_video/
     └── ...
 ```
 
-Two cron jobs are started from [`instrumentation.ts`](/src/instrumentation.ts) when the server starts, and then run every minute.
+Two cron jobs are started from [`instrumentation.ts`](/src/instrumentation.ts) when the server starts, and then run every minute by default. How often each job runs can be changed in the settings, and each one can be run straight away from there too.
 
 - **Scan** — Indexes the footage into a [LokiJS] database, only re-scanning the day directories that have changed. The duration of each clip is read straight from the MP4 header so no `ffprobe` process is needed.
 - **Thumbnails** — Generates a thumbnail for each clip using `ffmpeg`, newest first, one at a time to keep the CPU usage low on the Pi.
@@ -54,6 +54,10 @@ All of the data is available from a JSON API at `http://<pi-address>:3000/api`, 
 | Method  | Endpoint                                       | Description                                              |
 | ------- | ---------------------------------------------- | -------------------------------------------------------- |
 | `GET`   | `/api/status`                                  | The status of the footage indexing                       |
+| `GET`   | `/api/settings`                                | The indexing and thumbnail settings                      |
+| `PATCH` | `/api/settings`                                | Change one or more of the settings, see below            |
+| `POST`  | `/api/jobs/scan`                               | Scan the footage straight away                           |
+| `POST`  | `/api/jobs/thumbnails`                         | Generate the next batch of thumbnails straight away      |
 | `GET`   | `/api/cameras`                                 | Every camera found in the footage directory              |
 | `GET`   | `/api/cameras/:cameraId`                       | A single camera                                          |
 | `PATCH` | `/api/cameras/:cameraId`                       | Rename a camera, using the body `{ "name": "Driveway" }` |
@@ -109,6 +113,20 @@ Reordering the cameras takes the camera IDs in their new order and returns the c
 ```sh
 $ curl -X PUT http://<pi-address>:3000/api/cameras/order -d '{ "cameraIds": ["lumi3.b0bbf63164a56aa4", "lumi3.a2bec7bc9f18b672"] }'
 [{ "id": "lumi3.b0bbf63164a56aa4", "name": "Driveway" }, { "id": "lumi3.a2bec7bc9f18b672", "name": "Back Garden" }]
+```
+
+Changing the settings takes any of `scanInterval`, `thumbnailInterval` and `isThumbnailsEnabled`, and returns all of the settings. The intervals are in minutes and must be one of `1`, `5`, `15`, `30` or `60`, the cron jobs switch to the new intervals straight away without a restart.
+
+```sh
+$ curl -X PATCH http://<pi-address>:3000/api/settings -d '{ "scanInterval": 15 }'
+{ "scanInterval": 15, "thumbnailInterval": 1, "isThumbnailsEnabled": true }
+```
+
+Running a job straight away returns the status rather than waiting for a long scan or thumbnail batch to finish, poll `/api/status` to see when it has. The `scannedAt` and `thumbnailsGeneratedAt` timestamps, in milliseconds, are when each job last finished.
+
+```sh
+$ curl -X POST http://<pi-address>:3000/api/jobs/scan
+{ "isScanning": true, "hasScanned": true, "isGeneratingThumbnails": false, "isThumbnailBatchRunning": false, "scannedAt": 1795884405853, "thumbnailsGeneratedAt": 1795884414924 }
 ```
 
 Errors are returned with the relevant status code, such as `400` for invalid params and `404` when something is not found.

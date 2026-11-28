@@ -23,6 +23,7 @@ export const indexStatus: IndexStatusStore = globalStore.indexStatus ?? {
   isScanning: false,
   hasScanned: false,
   isGeneratingThumbnails: false,
+  isThumbnailBatchRunning: false,
 };
 
 globalStore.indexStatus = indexStatus;

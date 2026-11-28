@@ -1,7 +1,7 @@
 'use client';
 
 import { FunctionComponent, ReactElement } from 'react';
-import { Loader, SettingsMenu } from './';
+import { Loader, SettingsButton } from './';
 import { usePlayer } from '../hooks';
 import { BaseProps, IndexStatus } from '../types';
 import { LoaderStatus } from './types';
@@ -86,7 +86,7 @@ const Header: FunctionComponent<Props> = ({ className }): ReactElement<Props> =>
           </span>
         </Loader>
       </div>
-      <SettingsMenu />
+      <SettingsButton />
     </header>
   );
 };

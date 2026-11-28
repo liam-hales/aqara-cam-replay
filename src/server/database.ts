@@ -27,6 +27,7 @@ const collectionOptions: Record<CollectionName, Partial<CollectionOptions<Record
   days: {
     indices: ['cameraId', 'day'],
   },
+  settings: {},
 };
 
 /**

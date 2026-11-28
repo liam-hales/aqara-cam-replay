@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 
 /**
  * Used to listen for key presses on the window and call the handler for the
- * matching key, ignoring any key presses made while typing in an input.
+ * matching key, ignoring any key presses made while typing in an input or
+ * from inside a dialog, so the dialog controls do not also control the player.
  *
  * The handlers are keyed by the lowercase `KeyboardEvent.code`, for example
  * `space`, `keyj` or `arrowleft`, so they work with any keyboard layout.
@@ -28,9 +29,15 @@ const useKeyboardShortcuts = (handlers: Partial<Record<string, () => void>>): vo
     const listener = (event: KeyboardEvent): void => {
       const { target, code, metaKey, ctrlKey, altKey } = event;
 
-      // Ignore any key presses made while typing
-      // or with a modifier key being held
-      if (target instanceof HTMLInputElement || metaKey === true || ctrlKey === true || altKey === true) {
+      // Ignore any key presses made while typing, from
+      // inside a dialog or with a modifier key being held
+      if (
+        target instanceof HTMLInputElement ||
+        (target instanceof Element && target.closest('[role="dialog"]') != null) ||
+        metaKey === true ||
+        ctrlKey === true ||
+        altKey === true
+      ) {
         return;
       }
 

@@ -1,17 +1,26 @@
 import { CronJob } from 'cron';
-import { scanFootage } from '../helpers';
+import { scanFootage, toCronTime } from '../helpers';
 import { indexStatus } from '../status';
+import { defaultSettings } from '../../constants';
+
+/**
+ * Used to store the cron job on `globalThis` so the job started in
+ * `instrumentation.ts` is the same job the route handlers reschedule
+ */
+const globalStore = globalThis as typeof globalThis & {
+  scanCron?: CronJob;
+};
 
 /**
  * Used to index the footage on the NAS via a cron
  * job using the `cron` package under the hood
  *
- * - Runs every minute
+ * - Runs every minute by default, set by the `scanInterval` setting
  * - Scans the footage directory for new and deleted clips
  * - Syncs the `cameras`, `clips` and `days` database collections
  */
-const scanCron = CronJob.from({
-  cronTime: '* * * * *',
+const scanCron = globalStore.scanCron ?? CronJob.from({
+  cronTime: toCronTime(defaultSettings.scanInterval),
   waitForCompletion: true,
   start: false,
   onTick: async (): Promise<void> => {
@@ -39,8 +48,11 @@ const scanCron = CronJob.from({
     finally {
       indexStatus.isScanning = false;
       indexStatus.hasScanned = true;
+      indexStatus.scannedAt = Date.now();
     }
   },
 });
+
+globalStore.scanCron = scanCron;
 
 export default scanCron;

@@ -2,11 +2,17 @@ import App from './app';
 import Header from './header';
 import EmptyState from './emptyState';
 import ThemeToggle from './themeToggle';
-import SettingsMenu from './settingsMenu';
+import SettingsButton from './settings/settingsButton';
+import SettingsDialog from './settings/settingsDialog';
+import SettingsSection from './settings/settingsSection';
+import SettingRow from './settings/settingRow';
+import RunButton from './settings/runButton';
 import ThemeSync from './themeSync';
 import Loader from './common/loader';
 import IconButton from './common/iconButton';
 import ResizeHandle from './common/resizeHandle';
+import SegmentedControl from './common/segmentedControl';
+import ToggleSwitch from './common/toggleSwitch';
 import Sidebar from './sidebar/sidebar';
 import CameraItem from './sidebar/cameraItem';
 import CameraList from './sidebar/cameraList';
@@ -25,11 +31,17 @@ export {
   Header,
   EmptyState,
   ThemeToggle,
-  SettingsMenu,
+  SettingsButton,
+  SettingsDialog,
+  SettingsSection,
+  SettingRow,
+  RunButton,
   ThemeSync,
   Loader,
   IconButton,
   ResizeHandle,
+  SegmentedControl,
+  ToggleSwitch,
   Sidebar,
   CameraItem,
   CameraList,

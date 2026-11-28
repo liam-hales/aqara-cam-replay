@@ -1,4 +1,5 @@
 import { collectionNames } from '../constants';
+import { Interval } from '../types';
 
 /**
  * Describes the database
@@ -41,6 +42,16 @@ export interface DayEntity {
   readonly cameraId: string;
   readonly day: string;
   modifiedAt: number;
+}
+
+/**
+ * Describes the data stored with the single record in the `settings`
+ * database collection, the record is only created once a setting is changed
+ */
+export interface SettingsEntity {
+  scanInterval: Interval;
+  thumbnailInterval: Interval;
+  isThumbnailsEnabled: boolean;
 }
 
 /**

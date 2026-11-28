@@ -2,9 +2,10 @@ import { ReactElement } from 'react';
 import { cookies } from 'next/headers';
 import { App } from '../components';
 import { PlayerProvider } from '../providers';
-import { getCameras, getDay, getDays, getStatus } from '../server/services';
+import { getCameras, getDay, getDays, getSettings, getStatus } from '../server/services';
+import { parsePreferences } from '../server/helpers';
 import { parseTime } from '../helpers';
-import { timelineHeightCookie } from '../constants';
+import { preferencesCookie, timelineHeightCookie } from '../constants';
 
 /**
  * The `AppPage` component props
@@ -20,8 +21,8 @@ interface Props {
  * The selected camera, day and time are read from the
  * URL so the current view can be shared or bookmarked.
  *
- * The timeline height is read from a cookie so the page is
- * rendered at the height the user last resized it to.
+ * The timeline height and playback preferences are read from cookies so
+ * the page is rendered the way the user last left it in this browser.
  *
  * @param props The component props
  * @returns The `AppPage` component
@@ -29,15 +30,17 @@ interface Props {
 const AppPage = async ({ searchParams }: Props): Promise<ReactElement> => {
   const params = await searchParams;
 
-  const [status, cameras, days, cookieStore] = await Promise.all([
+  const [status, cameras, days, settings, cookieStore] = await Promise.all([
     getStatus(),
     getCameras(),
     getDays(),
+    getSettings(),
     cookies(),
   ]);
 
   const savedHeight = Number(cookieStore.get(timelineHeightCookie)?.value);
   const timelineHeight = (Number.isInteger(savedHeight) && savedHeight > 0) ? savedHeight : undefined;
+  const preferences = parsePreferences(cookieStore.get(preferencesCookie)?.value);
 
   // Use the day from the URL if it has footage,
   // otherwise default to the latest day
@@ -55,6 +58,8 @@ const AppPage = async ({ searchParams }: Props): Promise<ReactElement> => {
     <PlayerProvider initialState={
       {
         status: status,
+        settings: settings,
+        preferences: preferences,
         cameras: cameras,
         days: days,
         dayData: dayData,

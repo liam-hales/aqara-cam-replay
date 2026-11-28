@@ -3,8 +3,8 @@
 import { FunctionComponent, ReactElement, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { PlayerContext } from '../context';
 import { SeekOptions, VideoSlot } from '../context/types';
-import { Camera, Clip, DayData, DaySummary, FootageEvent, IndexStatus, Speed } from '../types';
-import { indexingRefreshInterval, refreshInterval, seekSeconds } from '../constants';
+import { Camera, Clip, DayData, DaySummary, FootageEvent, IndexStatus, Preferences, Settings, Speed } from '../types';
+import { cookieMaxAge, indexingRefreshInterval, preferencesCookie, refreshInterval, seekSeconds } from '../constants';
 import { fetchApi, formatTime } from '../helpers';
 
 /**
@@ -13,6 +13,8 @@ import { fetchApi, formatTime } from '../helpers';
  */
 export interface InitialPlayerState {
   readonly status: IndexStatus;
+  readonly settings: Settings;
+  readonly preferences: Preferences;
   readonly cameras: Camera[];
   readonly days: DaySummary[];
   readonly dayData?: DayData;
@@ -50,6 +52,17 @@ const getCameraEvents = (dayData?: DayData, cameraId?: string): FootageEvent[] =
 };
 
 /**
+ * Used to save the playback preferences in a cookie so
+ * they are used the next time the page is loaded
+ *
+ * @param preferences The playback preferences
+ */
+const savePreferences = (preferences: Preferences): void => {
+  const value = encodeURIComponent(JSON.stringify(preferences));
+  document.cookie = `${preferencesCookie}=${value}; path=/; max-age=${cookieMaxAge}; samesite=lax`;
+};
+
+/**
  * Used to provide the `PlayerContext` value which consists of the
  * player state and actions, including the video playback engine.
  *
@@ -70,6 +83,8 @@ const getCameraEvents = (dayData?: DayData, cameraId?: string): FootageEvent[] =
 const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): ReactElement<Props> => {
   const [environment, setEnvironment] = useState<'client' | 'server'>('server');
   const [status, setStatus] = useState<IndexStatus>(initialState.status);
+  const [settings, setSettings] = useState<Settings>(initialState.settings);
+  const [preferences, setPreferences] = useState<Preferences>(initialState.preferences);
 
   const [cameras, setCameras] = useState<Camera[]>(initialState.cameras);
   const [days, setDays] = useState<DaySummary[]>(initialState.days);
@@ -80,8 +95,8 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
   const [position, setPosition] = useState<number>(initialState.position);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [isBuffering, setIsBuffering] = useState<boolean>(false);
-  const [isMuted, setIsMuted] = useState<boolean>(false);
-  const [speed, setSpeedState] = useState<Speed>(1);
+  const [isMuted, setIsMuted] = useState<boolean>(initialState.preferences.isMuted);
+  const [speed, setSpeedState] = useState<Speed>(initialState.preferences.speed);
   const [activeSlot, setActiveSlot] = useState<VideoSlot>(0);
 
   const videoA = useRef<HTMLVideoElement>(null);
@@ -472,10 +487,16 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
 
   /**
    * Used to periodically refresh the data, more often while the footage
-   * is still being indexed or its thumbnails are being generated
+   * is being scanned or indexed or its thumbnails are being generated
    */
   useEffect(() => {
-    const isIndexing = (status.hasScanned === false || days.length === 0 || status.isGeneratingThumbnails === true);
+    const isIndexing = (
+      status.hasScanned === false ||
+      status.isScanning === true ||
+      days.length === 0 ||
+      status.isGeneratingThumbnails === true ||
+      status.isThumbnailBatchRunning === true
+    );
     const interval = setInterval(() => {
       refresh().catch((error: unknown) => console.error('refresh() -> ', error));
     }, (isIndexing === true) ? indexingRefreshInterval : refreshInterval);
@@ -483,7 +504,111 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
     return () => {
       clearInterval(interval);
     };
-  }, [status.hasScanned, status.isGeneratingThumbnails, days.length]);
+  }, [status.hasScanned, status.isScanning, status.isGeneratingThumbnails, status.isThumbnailBatchRunning, days.length]);
+
+  /**
+   * Used to update one or more of the app settings,
+   * which are shared by every browser
+   *
+   * @param update The settings to change
+   */
+  const updateSettings = async (update: Partial<Settings>): Promise<void> => {
+    const previousSettings = settings;
+
+    // Update the settings straight away so the
+    // menu does not wait for the request
+    setSettings((previous) => ({
+      ...previous,
+      ...update,
+    }));
+
+    const headers = new Headers();
+    headers.set('Content-Type', 'application/json');
+
+    try {
+      const nextSettings = await fetchApi<Settings>('/settings', {
+        method: 'PATCH',
+        headers: headers,
+        body: JSON.stringify(update),
+      });
+
+      setSettings(nextSettings);
+    }
+    catch (error) {
+      // Put the settings back to their previous
+      // values if the new settings were not saved
+      setSettings(previousSettings);
+      console.error('updateSettings() -> ', error);
+      return;
+    }
+
+    // Fetch the status straight away as changing a setting can start
+    // a job, such as turning thumbnails on, so the dialog shows it running
+    try {
+      setStatus(await fetchApi<IndexStatus>('/status'));
+    }
+    catch (error) {
+      console.error('updateSettings() -> ', error);
+    }
+  };
+
+  /**
+   * Used to update one or more of the playback preferences,
+   * which are saved in this browser and used on the next load
+   *
+   * @param update The preferences to change
+   */
+  const updatePreferences = (update: Partial<Preferences>): void => {
+    const nextPreferences: Preferences = {
+      ...preferences,
+      ...update,
+    };
+
+    setPreferences(nextPreferences);
+    savePreferences(nextPreferences);
+  };
+
+  /**
+   * Used to scan the footage straight away
+   * rather than waiting for the next scan
+   */
+  const scanNow = async (): Promise<void> => {
+    try {
+      const nextStatus = await fetchApi<IndexStatus>('/jobs/scan', {
+        method: 'POST',
+      });
+
+      setStatus(nextStatus);
+
+      // If the scan has already finished then refresh straight away, otherwise
+      // the faster refresh used while scanning picks up the new footage
+      if (nextStatus.isScanning === false) {
+        await refresh();
+      }
+    }
+    catch (error) {
+      console.error('scanNow() -> ', error);
+    }
+  };
+
+  /**
+   * Used to generate the next batch of thumbnails
+   * straight away rather than waiting for the next batch
+   */
+  const generateThumbnailsNow = async (): Promise<void> => {
+    try {
+      const nextStatus = await fetchApi<IndexStatus>('/jobs/thumbnails', {
+        method: 'POST',
+      });
+
+      // The faster refresh used while a batch is running
+      // picks up the new thumbnails as they are made
+      setStatus(nextStatus);
+    }
+    catch (error) {
+      console.error('generateThumbnailsNow() -> ', error);
+    }
+  };
 
   /**
    * Used to select the day to play
@@ -749,6 +874,8 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
       {
         environment: environment,
         status: status,
+        settings: settings,
+        preferences: preferences,
         cameras: cameras,
         days: days,
         dayData: dayData,
@@ -764,6 +891,10 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
         speed: speed,
         activeSlot: activeSlot,
         videoRefs: [videoA, videoB],
+        updateSettings: updateSettings,
+        updatePreferences: updatePreferences,
+        scanNow: scanNow,
+        generateThumbnailsNow: generateThumbnailsNow,
         selectDay: selectDay,
         selectCamera: selectCamera,
         renameCamera: renameCamera,

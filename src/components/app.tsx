@@ -3,7 +3,7 @@
 import { FunctionComponent, ReactElement, useRef, useState } from 'react';
 import { EmptyState, Header, PlayerControls, ResizeHandle, Sidebar, Timeline, VideoPlayer } from './';
 import { useKeyboardShortcuts, usePlayer } from '../hooks';
-import { seekSeconds, speeds, timelineHeightCookie, timelineHeightMaxAge } from '../constants';
+import { seekSeconds, speeds, timelineHeightCookie, cookieMaxAge } from '../constants';
 
 /**
  * The `App` component props
@@ -23,7 +23,7 @@ interface Props {
  * @param height The height in pixels, or `undefined` to remove it
  */
 const saveTimelineHeight = (height?: number): void => {
-  const maxAge = (height != null) ? timelineHeightMaxAge : 0;
+  const maxAge = (height != null) ? cookieMaxAge : 0;
   document.cookie = `${timelineHeightCookie}=${height ?? ''}; path=/; max-age=${maxAge}; samesite=lax`;
 };
 

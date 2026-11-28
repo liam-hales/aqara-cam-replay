@@ -1,40 +1,66 @@
 import { CronJob } from 'cron';
-import { dbFind, dbFindOne, dbUpdate, generateThumbnail } from '../helpers';
+import { dbFind, dbFindOne, dbUpdate, findSettings, generateThumbnail, toCronTime } from '../helpers';
 import { indexStatus } from '../status';
 import { ClipEntity } from '../types';
-import { thumbnailBatchSize } from '../../constants';
+import { defaultSettings, thumbnailBatchSize } from '../../constants';
 
 /**
- * Used to track whether the thumbnail job is running
- * and whether `ffmpeg` is available on the host
+ * Used to store the cron job on `globalThis` so the job started in
+ * `instrumentation.ts` is the same job the route handlers reschedule
+ */
+const globalStore = globalThis as typeof globalThis & {
+  thumbnailCron?: CronJob;
+};
+
+/**
+ * Used to track whether `ffmpeg` is available on the host, whether
+ * a batch is running is tracked in the index status instead
  */
 const state = {
-  isRunning: false,
   isUnavailable: false,
+};
+
+/**
+ * Used to check whether thumbnails are turned on in the settings, checked
+ * before each thumbnail so turning them off stops the current batch
+ *
+ * @returns Whether thumbnails are turned on
+ */
+const isEnabled = async (): Promise<boolean> => {
+  const { isThumbnailsEnabled } = await findSettings();
+  return isThumbnailsEnabled;
 };
 
 /**
  * Used to generate clip thumbnails via a cron
  * job using the `cron` package under the hood
  *
- * - Runs every minute
+ * - Runs every minute by default, set by the `thumbnailInterval` setting
+ * - Does nothing while the `isThumbnailsEnabled` setting is turned off
  * - Generates thumbnails for the newest clips first, in batches
  * - Generates one thumbnail at a time to keep the CPU usage low
  */
-const thumbnailCron = CronJob.from({
-  cronTime: '* * * * *',
+const thumbnailCron = globalStore.thumbnailCron ?? CronJob.from({
+  cronTime: toCronTime(defaultSettings.thumbnailInterval),
   waitForCompletion: true,
   start: false,
   onTick: async (): Promise<void> => {
-    // If the job is already running or `ffmpeg` is
+    // If a batch is already running or `ffmpeg` is
     // not available then there is nothing to do
-    if (state.isRunning === true || state.isUnavailable === true) {
+    if (indexStatus.isThumbnailBatchRunning === true || state.isUnavailable === true) {
       return;
     }
 
-    state.isRunning = true;
+    indexStatus.isThumbnailBatchRunning = true;
 
     try {
+      // If thumbnails have been turned off in
+      // the settings then there is nothing to do
+      if ((await isEnabled()) === false) {
+        indexStatus.isGeneratingThumbnails = false;
+        return;
+      }
+
       const clips = await dbFind<ClipEntity>({
         collectionName: 'clips',
         query: {
@@ -53,6 +79,12 @@ const thumbnailCron = CronJob.from({
 
       for (const clip of clips) {
         const { cameraId, day, time } = clip;
+
+        // Stop part way through the batch if
+        // thumbnails have been turned off
+        if ((await isEnabled()) === false) {
+          break;
+        }
 
         try {
           await generateThumbnail(clip);
@@ -99,12 +131,15 @@ const thumbnailCron = CronJob.from({
         },
       });
 
-      indexStatus.isGeneratingThumbnails = (remaining != null);
+      indexStatus.isGeneratingThumbnails = (remaining != null && (await isEnabled()) === true);
+      indexStatus.thumbnailsGeneratedAt = Date.now();
     }
     finally {
-      state.isRunning = false;
+      indexStatus.isThumbnailBatchRunning = false;
     }
   },
 });
+
+globalStore.thumbnailCron = thumbnailCron;
 
 export default thumbnailCron;

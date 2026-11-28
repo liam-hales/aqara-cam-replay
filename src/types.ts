@@ -1,5 +1,5 @@
 import { Ref } from 'react';
-import { speeds } from './constants';
+import { intervals, speeds } from './constants';
 
 /**
  * The props that all component
@@ -16,6 +16,12 @@ export interface BaseProps<T extends HTMLElement = HTMLElement> {
  * Describes the playback speeds
  */
 export type Speed = (typeof speeds)[number];
+
+/**
+ * Describes the intervals, in minutes,
+ * the cron jobs can be set to run at
+ */
+export type Interval = (typeof intervals)[number];
 
 /**
  * Describes a single camera, the `id` is the name of the camera
@@ -86,10 +92,44 @@ export interface DaySummary {
 /**
  * Describes the status of
  * the footage indexing
+ *
+ * - `isGeneratingThumbnails` stays set between batches while there are clips waiting for a thumbnail
+ * - `isThumbnailBatchRunning` is whether a batch of thumbnails is being generated right now
+ * - `scannedAt` is the timestamp, in milliseconds, the last scan finished
+ * - `thumbnailsGeneratedAt` is the timestamp, in milliseconds, the last thumbnail batch finished
  */
 export interface IndexStatus {
   readonly isScanning: boolean;
   readonly hasScanned: boolean;
   readonly isGeneratingThumbnails: boolean;
+  readonly isThumbnailBatchRunning: boolean;
+  readonly scannedAt?: number;
+  readonly thumbnailsGeneratedAt?: number;
   readonly error?: string;
+}
+
+/**
+ * Describes the app settings, which are stored in
+ * the database and shared by every browser
+ *
+ * - `scanInterval` is the number of minutes between each footage scan
+ * - `thumbnailInterval` is the number of minutes between each thumbnail batch
+ * - `isThumbnailsEnabled` is whether clip thumbnails are generated
+ */
+export interface Settings {
+  readonly scanInterval: Interval;
+  readonly thumbnailInterval: Interval;
+  readonly isThumbnailsEnabled: boolean;
+}
+
+/**
+ * Describes the playback preferences, which are stored
+ * in a cookie so each browser has its own preferences
+ *
+ * - `speed` is the playback speed used when the page is loaded
+ * - `isMuted` is whether the audio is muted when the page is loaded
+ */
+export interface Preferences {
+  readonly speed: Speed;
+  readonly isMuted: boolean;
 }

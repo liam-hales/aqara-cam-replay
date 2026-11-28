@@ -19,15 +19,18 @@ export const register = async (): Promise<void> => {
     const { getDatabase } = await import('./server/database');
     getDatabase();
 
-    // Import the cron job functions
-    // and start each one
-    const { scanCron, thumbnailCron } = await import('./server/cron');
+    // Import the cron job functions, schedule them using
+    // the saved intervals and start each one
+    const { scanCron, thumbnailCron, scheduleCronJobs } = await import('./server/cron');
+    const { findSettings } = await import('./server/helpers');
+
+    scheduleCronJobs(await findSettings());
 
     scanCron.start();
     thumbnailCron.start();
 
-    // Run both jobs straight away so the footage is indexed on startup
-    // rather than waiting for the first minute to pass
+    // Run both jobs straight away so the footage is indexed on
+    // startup rather than waiting for the first tick
     void (async (): Promise<void> => {
       await scanCron.fireOnTick();
       await thumbnailCron.fireOnTick();
