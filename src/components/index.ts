@@ -7,6 +7,7 @@ import SettingsDialog from './settings/settingsDialog';
 import SettingsSection from './settings/settingsSection';
 import SettingRow from './settings/settingRow';
 import RunButton from './settings/runButton';
+import LinkButton from './settings/linkButton';
 import ThemeSync from './themeSync';
 import Loader from './common/loader';
 import IconButton from './common/iconButton';
@@ -36,6 +37,7 @@ export {
   SettingsSection,
   SettingRow,
   RunButton,
+  LinkButton,
   ThemeSync,
   Loader,
   IconButton,

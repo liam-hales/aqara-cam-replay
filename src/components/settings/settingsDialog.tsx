@@ -3,7 +3,7 @@
 import { FunctionComponent, ReactElement } from 'react';
 import { CloseButton, Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react';
 import { X } from 'lucide-react';
-import { IconButton, RunButton, SegmentedControl, SettingRow, SettingsSection, ThemeToggle, ToggleSwitch } from '../';
+import { IconButton, LinkButton, RunButton, SegmentedControl, SettingRow, SettingsSection, ThemeToggle, ToggleSwitch } from '../';
 import { SegmentedOption } from '../common/segmentedControl';
 import { usePlayer } from '../../hooks';
 import { formatTime } from '../../helpers';
@@ -120,6 +120,15 @@ const SettingsDialog: FunctionComponent<Props> = ({ ref, isOpen, onClose }): Rea
               <SettingRow label="Appearance">
                 <ThemeToggle />
               </SettingRow>
+              <SettingRow
+                label="Docs"
+                description="The main documentation for the app"
+              >
+                <LinkButton
+                  href="https://github.com/liam-hales/aqara-cam-replay/blob/main/README.md"
+                  label="Open docs"
+                />
+              </SettingRow>
             </SettingsSection>
             <SettingsSection title="Playback">
               <SettingRow
@@ -204,6 +213,26 @@ const SettingsDialog: FunctionComponent<Props> = ({ ref, isOpen, onClose }): Rea
                   isRunning={status.isThumbnailBatchRunning}
                   isDisabled={settings.isThumbnailsEnabled === false}
                   onClick={() => void generateThumbnailsNow()}
+                />
+              </SettingRow>
+            </SettingsSection>
+            <SettingsSection title="Developer">
+              <SettingRow
+                label="API docs"
+                description="The docs for the API allowing you to interact over HTTP requests"
+              >
+                <LinkButton
+                  href="/api/docs"
+                  label="Open API docs"
+                />
+              </SettingRow>
+              <SettingRow
+                label="GitHub"
+                description="View the app source code on GitHub"
+              >
+                <LinkButton
+                  href="https://github.com/liam-hales/aqara-cam-replay"
+                  label="Open GitHub"
                 />
               </SettingRow>
             </SettingsSection>
