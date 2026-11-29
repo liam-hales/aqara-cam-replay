@@ -282,16 +282,19 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
     setPosition(clip.start + offset);
 
     if (shouldPlay === true) {
-      video
-        .play()
-        .catch((error: unknown) => {
+      void (async (): Promise<void> => {
+        try {
+          await video.play();
+        }
+        catch (error) {
           // An `AbortError` is thrown when the source changes before
           // playback starts which is expected and can be ignored
           if (error instanceof Error && error.name !== 'AbortError') {
             console.error('playClip() -> ', error);
             setIsPlaying(false);
           }
-        });
+        }
+      })();
     }
     else {
       video.pause();
@@ -498,7 +501,14 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
       status.isThumbnailBatchRunning === true
     );
     const interval = setInterval(() => {
-      refresh().catch((error: unknown) => console.error('refresh() -> ', error));
+      void (async (): Promise<void> => {
+        try {
+          await refresh();
+        }
+        catch (error) {
+          console.error('refresh() -> ', error);
+        }
+      })();
     }, (isIndexing === true) ? indexingRefreshInterval : refreshInterval);
 
     return () => {
@@ -753,12 +763,16 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
     }
 
     setIsPlaying(true);
-    video
-      .play()
-      .catch((error: unknown) => {
+
+    void (async (): Promise<void> => {
+      try {
+        await video.play();
+      }
+      catch (error) {
         console.error('togglePlay() -> ', error);
         setIsPlaying(false);
-      });
+      }
+    })();
   };
 
   /**

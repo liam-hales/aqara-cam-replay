@@ -1,6 +1,7 @@
 import { reorderCamerasSchema } from '../../../../schemas';
 import { reorderCameras } from '../../../../server/services';
 import { errorResponse } from '../../../../server/helpers';
+import { parseJson } from '../../../../helpers';
 
 /**
  * Used to change the order the cameras are listed in, which is
@@ -13,7 +14,7 @@ import { errorResponse } from '../../../../server/helpers';
 export const PUT = async (request: Request): Promise<Response> => {
   // Parse the request body, falling back to `undefined`
   // if it is not valid JSON so it fails validation
-  const body = reorderCamerasSchema.safeParse(await request.json().catch(() => undefined));
+  const body = reorderCamerasSchema.safeParse(await parseJson(request));
 
   if (body.success === false) {
     return errorResponse('Invalid order, expected "cameraIds" to be an array of unique camera IDs', 400);

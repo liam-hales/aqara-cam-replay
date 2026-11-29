@@ -1,6 +1,7 @@
 import { clipParamsSchema, renameCameraSchema } from '../../../../schemas';
 import { getCamera, renameCamera } from '../../../../server/services';
 import { errorResponse } from '../../../../server/helpers';
+import { parseJson } from '../../../../helpers';
 import { CameraRouteContext } from '../../types';
 
 /**
@@ -55,7 +56,7 @@ export const PATCH = async (request: Request, context: CameraRouteContext): Prom
 
   // Parse the request body, falling back to `undefined`
   // if it is not valid JSON so it fails validation
-  const body = bodySchema.safeParse(await request.json().catch(() => undefined));
+  const body = bodySchema.safeParse(await parseJson(request));
 
   if (body.success === false) {
     return errorResponse('Invalid name, expected a string of up to 64 characters', 400);

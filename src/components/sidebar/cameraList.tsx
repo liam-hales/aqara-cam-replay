@@ -76,7 +76,15 @@ const CameraList: FunctionComponent<Props> = ({ ref, className }): ReactElement<
     }
 
     const cameraIds = moveItem(cameras.map((camera) => camera.id), from, to);
-    reorderCameras(cameraIds).catch((error: unknown) => console.error('reorder() -> ', error));
+
+    void (async (): Promise<void> => {
+      try {
+        await reorderCameras(cameraIds);
+      }
+      catch (error) {
+        console.error('reorder() -> ', error);
+      }
+    })();
   };
 
   /**

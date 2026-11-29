@@ -97,15 +97,14 @@ export const GET = async (request: Request, context: ClipRouteContext): Promise<
   const outputPath = path.join(tmpdir(), `aqara-cam-replay-${randomUUID()}.mp4`);
 
   try {
-    const isJoined = await concatClips({
-      filePaths: filePaths,
-      outputPath: outputPath,
-      signal: request.signal,
-    })
-      .then(() => true)
-      .catch(() => false);
-
-    if (isJoined === false) {
+    try {
+      await concatClips({
+        filePaths: filePaths,
+        outputPath: outputPath,
+        signal: request.signal,
+      });
+    }
+    catch {
       return errorResponse('Failed to join clips', 500);
     }
 

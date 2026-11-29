@@ -5,6 +5,7 @@ import groupEvents from './groupEvents.helper';
 import getCameraName from './getCameraName.helper';
 import fetchApi from './fetchApi.helper';
 import moveItem from './moveItem.helper';
+import parseJson from './parseJson.helper';
 import { parseDay, toDay, formatDay } from './day.helper';
 
 export {
@@ -15,6 +16,7 @@ export {
   getCameraName,
   fetchApi,
   moveItem,
+  parseJson,
   parseDay,
   toDay,
   formatDay,

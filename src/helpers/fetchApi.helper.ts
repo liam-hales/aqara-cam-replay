@@ -1,3 +1,5 @@
+import parseJson from './parseJson.helper';
+
 /**
  * Used to call the app API and parse the JSON
  * response, throwing an error with the API error
@@ -19,9 +21,9 @@ const fetchApi = async <T>(path: string, init?: RequestInit): Promise<T> => {
   });
 
   if (response.ok === false) {
-    const body = await response
-      .json()
-      .catch(() => undefined) as { error?: string; } | undefined;
+    // The error response may not be JSON so fall back
+    // to a generic error message if it can't be parsed
+    const body = await parseJson(response) as { error?: string; } | undefined;
 
     throw new Error(body?.error ?? `Request to "${path}" failed with status ${response.status}`);
   }

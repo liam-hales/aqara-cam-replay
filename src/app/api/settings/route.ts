@@ -1,6 +1,7 @@
 import { settingsSchema } from '../../../schemas';
 import { getSettings, updateSettings } from '../../../server/services';
 import { errorResponse } from '../../../server/helpers';
+import { parseJson } from '../../../helpers';
 
 /**
  * The schema used to validate the request body,
@@ -27,7 +28,7 @@ export const GET = async (): Promise<Response> => {
 export const PATCH = async (request: Request): Promise<Response> => {
   // Parse the request body, falling back to `undefined`
   // if it is not valid JSON so it fails validation
-  const body = bodySchema.safeParse(await request.json().catch(() => undefined));
+  const body = bodySchema.safeParse(await parseJson(request));
 
   if (body.success === false) {
     return errorResponse('Invalid settings, expected the intervals to be one of 1, 5, 15, 30 or 60 minutes', 400);
