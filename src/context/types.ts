@@ -25,6 +25,9 @@ export interface SeekOptions {
 /**
  * Describes the player state
  * for the `PlayerContext`
+ *
+ * - `seekCount` is the number of times the player has seeked, so a seek
+ * can be told apart from playback moving the position
  */
 export interface PlayerState {
   readonly environment: 'client' | 'server';
@@ -40,6 +43,7 @@ export interface PlayerState {
   readonly currentEvent?: FootageEvent;
   readonly currentClip?: Clip;
   readonly position: number;
+  readonly seekCount: number;
   readonly isPlaying: boolean;
   readonly isBuffering: boolean;
   readonly isMuted: boolean;

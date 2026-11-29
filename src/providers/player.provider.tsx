@@ -93,6 +93,7 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
   const [cameraId, setCameraId] = useState<string | undefined>(initialState.cameraId);
 
   const [position, setPosition] = useState<number>(initialState.position);
+  const [seekCount, setSeekCount] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [isBuffering, setIsBuffering] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(initialState.preferences.isMuted);
@@ -366,6 +367,8 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
   const seek = (target: number, options: SeekOptions = {}): void => {
     const { direction, play = latest.current.isPlaying } = options;
     const resolved = resolvePosition(target, direction);
+
+    setSeekCount((count) => count + 1);
 
     if (resolved == null) {
       setPosition(target);
@@ -899,6 +902,7 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
         currentEvent: currentEvent,
         currentClip: currentClip,
         position: position,
+        seekCount: seekCount,
         isPlaying: isPlaying,
         isBuffering: isBuffering,
         isMuted: isMuted,

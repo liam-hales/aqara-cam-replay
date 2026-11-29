@@ -1,7 +1,7 @@
 'use client';
 
 import { CSSProperties, FunctionComponent, PointerEvent, ReactElement, useEffect, useRef, useState } from 'react';
-import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import { LocateFixed, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { IconButton, TimelineLane, TimelineRuler, TimelineTooltip } from '../';
 import { usePlayer } from '../../hooks';
 import { BaseProps, Clip } from '../../types';
@@ -61,13 +61,16 @@ const clampView = (start: number, span: number): TimelineView => {
  * @returns The `Timeline` component
  */
 const Timeline: FunctionComponent<Props> = ({ ref, className, height }): ReactElement<Props> => {
-  const { cameras, dayData, cameraId, position, isPlaying, seek, selectCamera } = usePlayer();
+  const { cameras, dayData, cameraId, position, seekCount, isPlaying, seek, selectCamera } = usePlayer();
 
   const trackRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState<number>(0);
   const [view, setView] = useState<TimelineView>(fullDayView);
   const [hover, setHover] = useState<TimelineTarget | undefined>();
   const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [isFollowing, setIsFollowing] = useState<boolean>(true);
+
+  const isPlayheadVisible = (position >= view.start && position <= (view.start + view.span));
 
   /**
    * Used to convert a number of seconds
@@ -107,18 +110,33 @@ const Timeline: FunctionComponent<Props> = ({ ref, className, height }): ReactEl
   }, [dayData?.day]);
 
   /**
-   * Used to move the view to follow the playhead
-   * when it moves outside of the visible window
+   * Used to follow the playhead again when the player
+   * seeks, for example when skipping to the next event
+   */
+  useEffect(() => {
+    setIsFollowing(true);
+  }, [seekCount]);
+
+  /**
+   * Used to move the view to follow the playhead when it moves outside of
+   * the visible window. Once the view is panned or zoomed away from the
+   * playhead it is left where it is, until the playhead is back in view
+   * or the player seeks.
    */
   useEffect(() => {
     if (isDragging === true) {
       return;
     }
 
-    if (position < view.start || position > (view.start + view.span)) {
+    if (isPlayheadVisible === true) {
+      setIsFollowing(true);
+      return;
+    }
+
+    if (isFollowing === true) {
       setView(clampView(position - (view.span * 0.1), view.span));
     }
-  }, [position]);
+  }, [position, isFollowing]);
 
   /**
    * Used to zoom the timeline when scrolling and pan the timeline when
@@ -134,6 +152,7 @@ const Timeline: FunctionComponent<Props> = ({ ref, className, height }): ReactEl
 
     const listener = (event: WheelEvent): void => {
       event.preventDefault();
+      setIsFollowing(false);
 
       const rect = track.getBoundingClientRect();
       const ratio = (event.clientX - rect.left) / rect.width;
@@ -251,6 +270,7 @@ const Timeline: FunctionComponent<Props> = ({ ref, className, height }): ReactEl
       if (hasMoved === false && Math.abs(deltaX) > 3) {
         hasMoved = true;
         setIsDragging(true);
+        setIsFollowing(false);
         setHover(undefined);
       }
 
@@ -296,16 +316,23 @@ const Timeline: FunctionComponent<Props> = ({ ref, className, height }): ReactEl
    * @param factor The zoom factor, below `1` zooms in
    */
   const zoom = (factor: number): void => {
-    const isVisible = (position >= view.start && position <= (view.start + view.span));
-    const anchor = (isVisible === true) ? position : view.start + (view.span / 2);
+    const anchor = (isPlayheadVisible === true) ? position : view.start + (view.span / 2);
     const ratio = (anchor - view.start) / view.span;
     const span = view.span * factor;
 
     setView(clampView(anchor - (ratio * Math.min(Math.max(span, minTimelineSpan), daySeconds)), span));
   };
 
+  /**
+   * Used to centre the view on the playhead, keeping
+   * the zoom level, and follow it again as it plays
+   */
+  const goToPlayhead = (): void => {
+    setView(clampView(position - (view.span / 2), view.span));
+    setIsFollowing(true);
+  };
+
   const hoverCamera = cameras.find((camera) => camera.id === (hover?.cameraId ?? cameraId));
-  const isPlayheadVisible = (position >= view.start && position <= (view.start + view.span));
   const showSeconds = (view.span < 3600);
 
   // Only the playhead time is transitioned, the view is applied in the `calc`
@@ -330,6 +357,13 @@ const Timeline: FunctionComponent<Props> = ({ ref, className, height }): ReactEl
         </p>
         {/* The negative margin stops the round buttons from setting the row height */}
         <div className="flex flex-row items-center gap-x-1 -my-2">
+          <IconButton
+            label="Go to playhead"
+            isDisabled={isPlayheadVisible}
+            onClick={goToPlayhead}
+          >
+            <LocateFixed size={16} />
+          </IconButton>
           <IconButton
             label="Zoom out"
             isDisabled={view.span >= daySeconds}

@@ -33,6 +33,17 @@
   }
 }
 
+/*
+ * Registers the playhead time as a number so it can be transitioned on its own,
+ * the playhead then glides between position updates while still moving
+ * instantly with the timeline when it is panned or zoomed
+ */
+@property --playhead-time {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 @theme {
   --font-serif: var(--serif-font);
   --font-mono: var(--mono-font);
