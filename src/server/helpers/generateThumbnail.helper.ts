@@ -23,6 +23,11 @@ const generateThumbnail = async (clip: ClipEntity): Promise<void> => {
   // through the clip if it is shorter than that
   const seekTime = Math.min(1, clip.duration / 2);
 
+  // Convert to full range colour as the JPEG encoder in newer versions of
+  // `ffmpeg` rejects limited range video frames, the `yuvj420p` format
+  // makes sure the encoder is also opened as full range
+  const filter = `scale=${thumbnailWidth}:-2:out_range=full,format=yuvj420p`;
+
   await new Promise<void>((resolve, reject) => {
     const child = spawn('ffmpeg', [
       '-v', 'error',
@@ -30,7 +35,7 @@ const generateThumbnail = async (clip: ClipEntity): Promise<void> => {
       '-ss', seekTime.toFixed(2),
       '-i', inputPath,
       '-frames:v', '1',
-      '-vf', `scale=${thumbnailWidth}:-2`,
+      '-vf', filter,
       '-q:v', '5',
       outputPath,
     ]);
