@@ -22,7 +22,7 @@ const SettingsSection: FunctionComponent<Props> = ({ ref, className, title, chil
   return (
     <Fieldset
       ref={ref}
-      className={`${className ?? ''} flex flex-col pt-6 pb-2`}
+      className={`${className ?? ''} flex flex-col pt-8`}
     >
       <Legend className="text-content-secondary text-xs font-mono pb-2">
         {title}

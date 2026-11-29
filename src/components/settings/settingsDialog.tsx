@@ -8,7 +8,7 @@ import { SegmentedOption } from '../common/segmentedControl';
 import { usePlayer } from '../../hooks';
 import { formatTime } from '../../helpers';
 import { BaseProps, Interval, Speed } from '../../types';
-import { intervals, speeds, thumbnailBatchSize } from '../../constants';
+import { intervals, speeds } from '../../constants';
 
 /**
  * The `SettingsDialog` component props
@@ -99,9 +99,9 @@ const SettingsDialog: FunctionComponent<Props> = ({ ref, isOpen, onClose }): Rea
         transition={true}
       />
       {/* The panel fills the height of the screen, less the padding, and only the settings scroll so the title stays in view */}
-      <div className="fixed inset-0 w-screen flex flex-row justify-center p-6">
+      <div className="fixed inset-0 w-screen flex flex-row justify-center px-6 py-12">
         <DialogPanel
-          className="w-full max-w-xl h-full flex flex-col bg-base border border-solid border-outline rounded-2xl shadow-xl overflow-hidden transition duration-200 ease-out data-closed:scale-95 data-closed:opacity-0"
+          className="w-full max-w-2xl h-full flex flex-col bg-base border border-solid border-outline rounded-2xl shadow-xl overflow-hidden transition duration-200 ease-out data-closed:scale-95 data-closed:opacity-0"
           transition={true}
         >
           <div className="shrink-0 flex flex-row items-center justify-between gap-x-3 border-b border-solid border-outline py-3 pl-6 pr-3">
@@ -117,7 +117,10 @@ const SettingsDialog: FunctionComponent<Props> = ({ ref, isOpen, onClose }): Rea
           </div>
           <div className="flex-1 min-h-0 flex flex-col divide-y divide-solid divide-outline overflow-y-auto overscroll-contain px-6 pb-2">
             <SettingsSection title="General">
-              <SettingRow label="Appearance">
+              <SettingRow
+                label="Appearance"
+                description="Change the app appearance"
+              >
                 <ThemeToggle />
               </SettingRow>
               <SettingRow
@@ -192,7 +195,7 @@ const SettingsDialog: FunctionComponent<Props> = ({ ref, isOpen, onClose }): Rea
               </SettingRow>
               <SettingRow
                 label="Generate interval"
-                description={`How often the next ${thumbnailBatchSize} thumbnails are generated`}
+                description="How often the thumbnails are generated"
                 isDisabled={settings.isThumbnailsEnabled === false}
               >
                 <SegmentedControl
