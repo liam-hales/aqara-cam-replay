@@ -1,6 +1,6 @@
 'use client';
 
-import { FunctionComponent, PointerEvent, ReactElement, useEffect, useRef, useState } from 'react';
+import { CSSProperties, FunctionComponent, PointerEvent, ReactElement, useEffect, useRef, useState } from 'react';
 import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { IconButton, TimelineLane, TimelineRuler, TimelineTooltip } from '../';
 import { usePlayer } from '../../hooks';
@@ -308,6 +308,14 @@ const Timeline: FunctionComponent<Props> = ({ ref, className, height }): ReactEl
   const isPlayheadVisible = (position >= view.start && position <= (view.start + view.span));
   const showSeconds = (view.span < 3600);
 
+  // Only the playhead time is transitioned, the view is applied in the `calc`
+  // so the playhead stays on its time when the timeline is panned or zoomed
+  const playheadStyle: CSSProperties & Record<'--playhead-time', number> = {
+    // eslint-disable-next-line @typescript-eslint/naming-convention -- CSS custom properties must start with `--`
+    '--playhead-time': position,
+    'left': `calc(((var(--playhead-time) - ${view.start}) / ${view.span}) * ${width}px)`,
+  };
+
   return (
     <div
       ref={ref}
@@ -418,10 +426,8 @@ const Timeline: FunctionComponent<Props> = ({ ref, className, height }): ReactEl
           {
             (isPlayheadVisible === true && width > 0) && (
               <span
-                className={`absolute top-0 bottom-0 z-10 w-0.5 -translate-x-1/2 bg-accent pointer-events-none ${(isPlaying === true && isDragging === false) ? 'transition-[left] duration-100 ease-linear' : ''}`}
-                style={{
-                  left: toX(position),
-                }}
+                className={`absolute top-0 bottom-0 z-10 w-0.5 -translate-x-1/2 bg-accent pointer-events-none ${(isPlaying === true) ? 'transition-[--playhead-time] duration-100 ease-linear' : ''}`}
+                style={playheadStyle}
               >
                 <span className="absolute -top-1 left-1/2 size-2.5 -translate-x-1/2 rounded-full bg-accent" />
               </span>
