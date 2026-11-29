@@ -9,12 +9,23 @@
 
 Self-hosted web app used to replay Aqara camera event footage backed up to a NAS — designed to run on a Raspberry Pi so it can be accessed from anywhere on the local network.
 
-- Assign a name to each camera and drag them into any order, which is also the order of the timeline lanes
-- Scrub through an entire day timeline, with a lane for each camera and the gaps between events
-- Plays straight through events that are split across multiple files and jumps over the gaps between events
-- Hover over the timeline to preview each clip with a thumbnail
-- Change the playback speed and download an event as a single `.mp4` file
-- Keyboard shortcuts for playback, events and cameras
+<br/>
+<br/>
+
+# Features ✨
+
+- 🎞️ **Timeline** — Scrub through an entire day, with a lane for each camera and the gaps between events
+- ▶️ **Continuous Playback** — Plays straight through events split across multiple files and jumps over the gaps between events
+- 🖼️ **Thumbnails** — Hover over the timeline to preview each clip with a thumbnail
+- 📷 **Cameras** — Assign a name to each camera and drag them into any order, which is also the order of the timeline lanes
+- 📅 **Calendar** — Pick any day with footage and see the number of events recorded that day
+- ⏩ **Playback Speed** — Change the playback speed and mute or unmute the audio
+- ⬇️ **Download** — Download an event as a single `.mp4` file, even when it is split across multiple files
+- ⌨️ **Keyboard Shortcuts** — Shortcuts for playback, events and cameras
+- 🔄 **Indexing** — New footage is indexed and thumbnails are generated in the background, at an interval of your choosing
+- 🎨 **Customise** — Set the appearance, default playback speed and whether the audio starts muted
+- 🔌 **API** — All of the data is available from a documented API, so it can be used for other integrations
+- 🏠 **Self-Hosted** — Runs on the local network and only ever reads the footage on the NAS
 
 <br/>
 <br/>
