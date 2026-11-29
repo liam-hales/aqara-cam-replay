@@ -30,34 +30,6 @@ Self-hosted web app used to replay Aqara camera event footage backed up to a NAS
 <br/>
 <br/>
 
-# How It Works ⚙️
-
-The Aqara cameras back up their event footage to the NAS using the below directory structure, where each camera has its own directory, each day is named `YYYYMMDD` and each clip is named after the time of day the footage starts, `HHmmss`.
-
-```
-aqara_video/
-├── lumi3.a2bec7bc9f18b672/
-│   ├── 20260829/
-│   │   ├── 103819.mp4
-│   │   └── 105539.mp4
-│   └── 20260830/
-│       └── 001255.mp4
-└── lumi3.b0bbf63164a56aa4/
-    └── ...
-```
-
-Two cron jobs are started from [`instrumentation.ts`](/src/instrumentation.ts) when the server starts, and then run every minute by default. How often each job runs can be changed in the settings, and each one can be run straight away from there too.
-
-- **Scan** — Indexes the footage into a [LokiJS] database, only re-scanning the day directories that have changed. The duration of each clip is read straight from the MP4 header so no `ffprobe` process is needed.
-- **Thumbnails** — Generates a thumbnail for each clip using `ffmpeg`, newest first, one at a time to keep the CPU usage low on the Pi.
-
-The cameras split activity into multiple short files with gaps between them while they re-trigger, so clips that start within 60 seconds of the previous clip ending are grouped into a single event. This tolerance is defined by `eventGapTolerance` in [`constants.ts`](/src/constants.ts).
-
-> 📝 _**NOTE** — The footage on the NAS is only ever read, the database and thumbnails are stored in the `DATA_DIR`_
-
-<br/>
-<br/>
-
 # Installation 🛠️
 
 There are two ways to install and run the app on the host, such as a Raspberry Pi, depending on your specific needs. Either way the app is available at `http://<pi-address>:8460` once it has started.
@@ -160,6 +132,34 @@ $ yarn start:prod
 ```
 
 > 📝 _**NOTE** — The server only runs while the terminal is open, so use a process manager such as `systemd` to keep it running in the background and start it when the host boots_
+
+<br/>
+<br/>
+
+# How It Works ⚙️
+
+The Aqara cameras back up their event footage to the NAS using the below directory structure, where each camera has its own directory, each day is named `YYYYMMDD` and each clip is named after the time of day the footage starts, `HHmmss`.
+
+```
+aqara_video/
+├── lumi3.a2bec7bc9f18b672/
+│   ├── 20260829/
+│   │   ├── 103819.mp4
+│   │   └── 105539.mp4
+│   └── 20260830/
+│       └── 001255.mp4
+└── lumi3.b0bbf63164a56aa4/
+    └── ...
+```
+
+Two cron jobs are started from [`instrumentation.ts`](/src/instrumentation.ts) when the server starts, and then run every minute by default. How often each job runs can be changed in the settings, and each one can be run straight away from there too.
+
+- **Scan** — Indexes the footage into a [LokiJS] database, only re-scanning the day directories that have changed. The duration of each clip is read straight from the MP4 header so no `ffprobe` process is needed.
+- **Thumbnails** — Generates a thumbnail for each clip using `ffmpeg`, newest first, one at a time to keep the CPU usage low on the Pi.
+
+The cameras split activity into multiple short files with gaps between them while they re-trigger, so clips that start within 60 seconds of the previous clip ending are grouped into a single event. This tolerance is defined by `eventGapTolerance` in [`constants.ts`](/src/constants.ts).
+
+> 📝 _**NOTE** — The footage on the NAS is only ever read, the database and thumbnails are stored in the `DATA_DIR`_
 
 <br/>
 <br/>
