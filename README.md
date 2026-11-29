@@ -62,11 +62,11 @@ There are two ways to install and run the app on the host, such as a Raspberry P
 
 The [`Dockerfile`](/Dockerfile) builds the app into an image that includes FFmpeg. Docker can build the image straight from the GitHub repo URL, so the repo does not need to be cloned onto the host. The container can be run using either [Docker Compose](#docker-compose) or the [Docker CLI](#docker-cli), mounting the below port and volumes.
 
-| Container         | Description                                                                                      |
-| ----------------- | ------------------------------------------------------------------------------------------------ |
-| Port `8460`       | The web app and API                                                                              |
-| Volume `/footage` | The Aqara footage directory which contains a directory for each camera, it can be read-only      |
-| Volume `/data`    | The database and thumbnails, mount a volume here so they are kept when the container is replaced |
+| Container             | Description                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------ |
+| Port `8460`           | The web app and API                                                                              |
+| Volume `/app/footage` | The Aqara footage directory which contains a directory for each camera, it can be read-only      |
+| Volume `/app/data`    | The database and thumbnails, mount a volume here so they are kept when the container is replaced |
 
 > 📝 _**NOTE** — The image is built from the `main` branch by default, add `#<branch-or-tag>` to the end of the repo URL to build a specific version_
 
@@ -83,8 +83,8 @@ services:
     ports:
       - 8460:8460
     volumes:
-      - /mnt/nas/aqara_video:/footage:ro
-      - ./data:/data
+      - /mnt/nas/aqara_video:/app/footage:ro
+      - ./data:/app/data
 ```
 
 2. Run `docker compose up -d` in the same directory as the `compose.yaml` file to build the image and start the container
@@ -110,8 +110,8 @@ $ docker run -d \
     --name aqara-cam-replay \
     --restart unless-stopped \
     -p 8460:8460 \
-    -v /mnt/nas/aqara_video:/footage:ro \
-    -v aqara-cam-replay-data:/data \
+    -v /mnt/nas/aqara_video:/app/footage:ro \
+    -v aqara-cam-replay-data:/app/data \
     aqara-cam-replay
 ```
 

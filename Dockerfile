@@ -3,8 +3,8 @@
 #
 # - The app is built as a Next.js standalone server so only the
 #   files needed to run it are copied into the final image
-# - The footage directory is mounted at `/footage` and the
-#   database and thumbnails are stored in `/data`
+# - The footage directory is mounted at `/app/footage` and the
+#   database and thumbnails are stored in `/app/data`
 
 # ---------------------------------------------------------------------------
 # Build
@@ -42,8 +42,8 @@ WORKDIR /app
 RUN apk add --no-cache ffmpeg
 
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV FOOTAGE_DIR=/footage
-ENV DATA_DIR=/data
+ENV FOOTAGE_DIR=/app/footage
+ENV DATA_DIR=/app/data
 
 # Docker sets `HOSTNAME` to the container ID and the server only listens on the
 # address of `HOSTNAME`, so set it to listen on every network interface instead
