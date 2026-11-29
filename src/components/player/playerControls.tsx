@@ -1,9 +1,9 @@
 'use client';
 
 import { FunctionComponent, ReactElement } from 'react';
-import { Download, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react';
-import { IconButton, SpeedToggle } from '../';
-import { usePlayer } from '../../hooks';
+import { Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react';
+import { DownloadButton, IconButton, SpeedToggle } from '../';
+import { useDownloads, usePlayer } from '../../hooks';
 import { BaseProps } from '../../types';
 import { formatDay, formatTime, getCameraName } from '../../helpers';
 
@@ -17,7 +17,9 @@ type Props = BaseProps;
  * event, and allow the user to control playback and download the event.
  *
  * The controls are overlaid on the video, so they have a blurred
- * background to keep them readable over the footage
+ * background to keep them readable over the footage. While the current
+ * event is downloading the `data-downloading` attribute is set, so the
+ * controls can be kept visible to show the download progress
  *
  * @param props The component props
  * @returns The `PlayerControls` component
@@ -40,6 +42,8 @@ const PlayerControls: FunctionComponent<Props> = ({ className }): ReactElement<P
     toggleMute,
   } = usePlayer();
 
+  const { downloads, startDownload, cancelDownload } = useDownloads();
+
   const camera = cameras.find((item) => item.id === cameraId);
   const firstClip = currentEvent?.clips.at(0);
 
@@ -47,8 +51,15 @@ const PlayerControls: FunctionComponent<Props> = ({ className }): ReactElement<P
     ? `/api/download/${encodeURIComponent(cameraId)}/${dayData.day}/${firstClip.time}`
     : undefined;
 
+  const download = (downloadUrl != null)
+    ? downloads.get(downloadUrl)
+    : undefined;
+
   return (
-    <div className={`${className ?? ''} dark grid grid-cols-[1fr_auto_1fr] items-center gap-x-6 bg-black/35 backdrop-blur-sm border border-solid border-white/15 rounded-2xl px-5 py-3`}>
+    <div
+      className={`${className ?? ''} dark grid grid-cols-[1fr_auto_1fr] items-center gap-x-6 bg-black/35 backdrop-blur-sm border border-solid border-white/15 rounded-2xl px-5 py-3`}
+      data-downloading={(download != null) ? true : undefined}
+    >
       <div className="flex flex-col gap-y-1 min-w-0">
         <p className="text-content-primary text-2xl font-mono leading-tight">
           {formatTime(position)}
@@ -119,29 +130,12 @@ const PlayerControls: FunctionComponent<Props> = ({ className }): ReactElement<P
               : <Volume2 size={18} />
           }
         </IconButton>
-        {
-          (downloadUrl != null)
-            ? (
-                <a
-                  className="size-9 flex flex-row items-center justify-center shrink-0 rounded-full text-content-primary transition-colors duration-150 hover:bg-hover"
-                  href={downloadUrl}
-                  title="Download event"
-                  aria-label="Download event"
-                  download={true}
-                >
-                  <Download size={18} />
-                </a>
-              )
-            : (
-                <IconButton
-                  label="Download event"
-                  isDisabled={true}
-                  onClick={() => undefined}
-                >
-                  <Download size={18} />
-                </IconButton>
-              )
-        }
+        <DownloadButton
+          state={download}
+          isDisabled={downloadUrl == null}
+          onDownload={() => downloadUrl != null && startDownload(downloadUrl)}
+          onCancel={() => downloadUrl != null && cancelDownload(downloadUrl)}
+        />
       </div>
     </div>
   );

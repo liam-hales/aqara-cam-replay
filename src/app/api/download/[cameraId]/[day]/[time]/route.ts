@@ -1,3 +1,7 @@
+import { randomUUID } from 'node:crypto';
+import { rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { clipParamsSchema } from '../../../../../../schemas';
 import { concatClips, dbFindOne, errorResponse, isNotFoundError, resolveClipPath, streamFile } from '../../../../../../server/helpers';
 import { getDay } from '../../../../../../server/services';
@@ -6,8 +10,9 @@ import { formatDay, formatTime, getCameraName } from '../../../../../../helpers'
 import { ClipRouteContext } from '../../../../types';
 
 /**
- * Used to download the event that contains a given clip as a single
- * MP4 file, multi-clip events are joined together using `ffmpeg`
+ * Used to download the event that contains a given clip as a single MP4 file,
+ * multi-clip events are joined together into a temporary file using `ffmpeg`
+ * first, so the size of the download is known before it starts
  *
  * @param request The request
  * @param context The route context
@@ -89,12 +94,33 @@ export const GET = async (request: Request, context: ClipRouteContext): Promise<
     throw error;
   }
 
-  const headers = new Headers();
-  headers.set('Content-Type', 'video/mp4');
-  headers.set('Content-Disposition', `attachment; filename="${fileName}"`);
+  const outputPath = path.join(tmpdir(), `aqara-cam-replay-${randomUUID()}.mp4`);
 
-  return new Response(concatClips(filePaths, request.signal), {
-    status: 200,
-    headers: headers,
-  });
+  try {
+    const isJoined = await concatClips({
+      filePaths: filePaths,
+      outputPath: outputPath,
+      signal: request.signal,
+    })
+      .then(() => true)
+      .catch(() => false);
+
+    if (isJoined === false) {
+      return errorResponse('Failed to join clips', 500);
+    }
+
+    return await streamFile({
+      request: request,
+      filePath: outputPath,
+      contentType: 'video/mp4',
+      fileName: fileName,
+    });
+  }
+  finally {
+    // The joined file is already open by the time `streamFile` returns, so it can
+    // be removed straight away and the disk space is freed once the download ends
+    await rm(outputPath, {
+      force: true,
+    });
+  }
 };

@@ -1,5 +1,4 @@
-import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { open, stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 
 /**
@@ -26,14 +25,21 @@ export const toWebStream = (stream: Readable): ReadableStream<Uint8Array> => {
 
 /**
  * Used to stream a file in the response with support for HTTP range
- * requests, which is required to seek within videos in the browser
+ * requests, which is required to seek within videos in the browser.
+ *
+ * The file is opened before the response is returned, so the caller
+ * can delete the file straight away and it can still be streamed
  *
  * @param options The stream file options
  * @returns The file response
  */
 const streamFile = async (options: StreamFileOptions): Promise<Response> => {
   const { request, filePath, contentType, fileName } = options;
+
+  // The size is read from the path rather than the open file, as when running
+  // in Next.js the open file can report a size of `0` on newer Node.js versions
   const { size } = await stat(filePath);
+  const file = await open(filePath);
 
   const headers = new Headers();
   headers.set('Accept-Ranges', 'bytes');
@@ -52,7 +58,7 @@ const streamFile = async (options: StreamFileOptions): Promise<Response> => {
   // respond with the entire file
   if (range == null) {
     headers.set('Content-Length', `${size}`);
-    return new Response(toWebStream(createReadStream(filePath)), {
+    return new Response(toWebStream(file.createReadStream()), {
       status: 200,
       headers: headers,
     });
@@ -74,6 +80,8 @@ const streamFile = async (options: StreamFileOptions): Promise<Response> => {
   // If the range is invalid then respond with
   // a `416` range not satisfiable status
   if (match == null || (startValue === '' && endValue === '') || start > end || start >= size) {
+    await file.close();
+
     headers.set('Content-Range', `bytes */${size}`);
     return new Response(null, {
       status: 416,
@@ -84,7 +92,7 @@ const streamFile = async (options: StreamFileOptions): Promise<Response> => {
   headers.set('Content-Range', `bytes ${start}-${end}/${size}`);
   headers.set('Content-Length', `${end - start + 1}`);
 
-  const stream = createReadStream(filePath, {
+  const stream = file.createReadStream({
     start: start,
     end: end,
   });

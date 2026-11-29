@@ -22,6 +22,7 @@ import Shortcuts from './sidebar/shortcuts';
 import VideoPlayer from './player/videoPlayer';
 import PlayerControls from './player/playerControls';
 import SpeedToggle from './player/speedToggle';
+import DownloadButton from './player/downloadButton';
 import Timeline from './timeline/timeline';
 import TimelineRuler from './timeline/timelineRuler';
 import TimelineLane from './timeline/timelineLane';
@@ -52,6 +53,7 @@ export {
   VideoPlayer,
   PlayerControls,
   SpeedToggle,
+  DownloadButton,
   Timeline,
   TimelineRuler,
   TimelineLane,

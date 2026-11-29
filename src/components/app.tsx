@@ -168,7 +168,7 @@ const App: FunctionComponent<Props> = ({ initialTimelineHeight }): ReactElement<
                 <main className="flex-1 min-w-0 flex flex-col enter-up">
                   <div className="group relative flex-1 min-h-64 flex flex-col">
                     <VideoPlayer className="flex-1 min-h-0" />
-                    <PlayerControls className="absolute inset-x-3 bottom-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
+                    <PlayerControls className="absolute inset-x-3 bottom-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100 data-downloading:opacity-100" />
                   </div>
                   {/* The handle is the same height as the gap so it sits between the video player and timeline */}
                   <ResizeHandle

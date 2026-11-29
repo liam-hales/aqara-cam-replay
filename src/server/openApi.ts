@@ -527,7 +527,7 @@ export const openApiDocument = {
         tags: ['Footage'],
         operationId: 'downloadEvent',
         summary: 'Download the event that contains a clip',
-        description: 'Downloads the whole event that contains the clip as a single MP4 file, named after the camera and the time the event starts. Events made up of multiple clips are joined together using FFmpeg, so they are only available when FFmpeg is installed.',
+        description: 'Downloads the whole event that contains the clip as a single MP4 file, named after the camera and the time the event starts. Events made up of multiple clips are joined together using FFmpeg, so they are only available when FFmpeg is installed.\n\nThe clips are joined without re-encoding, so the download is the same quality as the clips. They are joined before the response starts, so larger events can take a few seconds to respond. Range requests are supported, so requesting `bytes=0-` returns the whole file with its size in the `Content-Range` header.',
         parameters: [
           paramRef('cameraId'),
           paramRef('day'),
@@ -542,12 +542,23 @@ export const openApiDocument = {
               },
             },
           }),
+          206: fileResponse('The requested range of the event video', 'video/mp4', {
+            'Content-Range': {
+              description: 'The range of bytes returned and the size of the file, for example `bytes 0-193013520/193013521`',
+              schema: {
+                type: 'string',
+              },
+            },
+          }),
           400: errorResponse('The camera ID, day or time is invalid', [
             'Invalid clip',
           ]),
           404: errorResponse('The event or clip was not found', [
             'Event not found',
             'Clip not found',
+          ]),
+          500: errorResponse('The event clips could not be joined, for example when FFmpeg is not installed', [
+            'Failed to join clips',
           ]),
         },
       },

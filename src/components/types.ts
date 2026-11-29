@@ -13,6 +13,20 @@ export type Theme = (typeof themes)[number];
 export type LoaderStatus = 'loading' | 'success' | 'error';
 
 /**
+ * Describes the state of a file download
+ *
+ * - `preparing` is while waiting for the server to respond, for example while the event clips are joined
+ * - `downloading` is while the file is downloading, where `progress` is the percentage downloaded
+ * - `failed` is shown for a moment after the download fails
+ */
+export type DownloadState = {
+  readonly status: 'preparing' | 'failed';
+} | {
+  readonly status: 'downloading';
+  readonly progress: number;
+};
+
+/**
  * Describes the visible window
  * of the day timeline
  *
