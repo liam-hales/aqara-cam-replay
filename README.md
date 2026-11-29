@@ -15,14 +15,14 @@ Self-hosted web app used to replay Aqara camera event footage backed up to a NAS
 # Features ✨
 
 - 🎞️ **Timeline** — Scrub through an entire day, with a lane for each camera and the gaps between events
-- ▶️ **Continuous Playback** — Plays straight through events split across multiple files and jumps over the gaps between events
-- 🖼️ **Thumbnails** — Hover over the timeline to preview each clip with a thumbnail
-- 📷 **Cameras** — Assign a name to each camera and drag them into any order, which is also the order of the timeline lanes
+- ▶️ **Continuous Playback** — Plays straight through multi-file events and skips the gaps between them
+- 🖼️ **Thumbnails** — Generates a thumbnail for each clip, shown when hovering over the timeline
+- 📷 **Cameras** — Name each camera and drag them into any order, which also reorders the timeline lanes
 - 📅 **Calendar** — Pick any day with footage and see the number of events recorded that day
 - ⏩ **Playback Speed** — Change the playback speed and mute or unmute the audio
 - ⬇️ **Download** — Download an event as a single `.mp4` file, even when it is split across multiple files
 - ⌨️ **Keyboard Shortcuts** — Shortcuts for playback, events and cameras
-- 🔄 **Indexing** — New footage is indexed and thumbnails are generated in the background, at an interval of your choosing
+- 🔄 **Indexing** — Indexes new footage in the background at an interval of your choosing
 - 🎨 **Customise** — Set the appearance, default playback speed and whether the audio starts muted
 - 🔌 **API** — All of the data is available from a documented API, so it can be used for other integrations
 - 🏠 **Self-Hosted** — Runs on the local network and only ever reads the footage on the NAS
