@@ -62,7 +62,7 @@ const createDatabase = (): DatabaseStore => {
   });
 
   const client = new DatabaseClient(
-    path.join(dataDir, 'aqara-cam-replay.db'),
+    path.join(dataDir, 'app.db'),
     {
       autoload: true,
       autosave: true,
