@@ -1,13 +1,14 @@
-> ### AI Generated 🤖
->
-> _This project has been built using AI and was created as a proof of concept, none of the code has been written by me. My involvement has been limited to the high level design and tech decisions, unlike my other projects which have been built either by hand or alongside AI keeping me close to the code_
-
-<br/>
-<br/>
-
 # Aqara Cam Replay
 
 Self-hosted web app used to replay Aqara camera event footage from NAS storage — designed to run on a Raspberry Pi so it can be accessed from anywhere on the local network.
+
+<br/>
+
+![Player Overview](/img/player-overview.webp)
+
+<br/>
+
+![Timeline Preview](/img/timeline-preview.webp)
 
 <br/>
 <br/>
@@ -26,6 +27,13 @@ Self-hosted web app used to replay Aqara camera event footage from NAS storage �
 - 🎨 **Customise** — Set the appearance, default playback speed and whether the audio starts muted
 - 🔌 **API** — All of the data is available from a documented API, so it can be used for other integrations
 - 🏠 **Self-Hosted** — Runs on the local network and only ever reads the footage on the NAS
+
+<br/>
+<br/>
+
+> ### AI Generated 🤖
+>
+> _This project has been built using AI and was created as a proof of concept, none of the code has been written by me. My involvement has been limited to the high level design and tech decisions, unlike my other projects which have been built either by hand or alongside AI keeping me close to the code_
 
 <br/>
 <br/>
