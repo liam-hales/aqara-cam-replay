@@ -7,14 +7,14 @@
 
 # Aqara Cam Replay
 
-Self-hosted web app used to replay Aqara camera event footage backed up to a NAS — designed to run on a Raspberry Pi so it can be accessed from anywhere on the local network.
+Self-hosted web app used to replay Aqara camera event footage from NAS storage — designed to run on a Raspberry Pi so it can be accessed from anywhere on the local network.
 
 <br/>
 <br/>
 
 # Features ✨
 
-- 🎞️ **Timeline** — Scrub through an entire day, with a lane for each camera and the gaps between events
+- 🎞️ **Timeline** — Scrub through an entire day, with a lane for each camera
 - ▶️ **Continuous Playback** — Plays straight through multi-file events and skips the gaps between them
 - 🖼️ **Thumbnails** — Generates a thumbnail for each clip, shown when hovering over the timeline
 - 📷 **Cameras** — Name each camera and drag them into any order, which also reorders the timeline lanes
@@ -22,7 +22,7 @@ Self-hosted web app used to replay Aqara camera event footage backed up to a NAS
 - ⏩ **Playback Speed** — Change the playback speed and mute or unmute the audio
 - ⬇️ **Download** — Download an event as a single `.mp4` file, even when it is split across multiple files
 - ⌨️ **Keyboard Shortcuts** — Shortcuts for playback, events and cameras
-- 🔄 **Indexing** — Indexes new footage in the background at an interval of your choosing
+- 🔄 **Footage Scan** — Automatically scans for new footage in the background at an interval of your choosing
 - 🎨 **Customise** — Set the appearance, default playback speed and whether the audio starts muted
 - 🔌 **API** — All of the data is available from a documented API, so it can be used for other integrations
 - 🏠 **Self-Hosted** — Runs on the local network and only ever reads the footage on the NAS
@@ -138,7 +138,9 @@ $ yarn start:prod
 
 # How It Works ⚙️
 
-The Aqara cameras back up their event footage to the NAS using the below directory structure, where each camera has its own directory, each day is named `YYYYMMDD` and each clip is named after the time of day the footage starts, `HHmmss`.
+The app relies on the NAS storage feature of the Aqara cameras, which is set up in the Aqara Home app and saves the event footage to a shared folder on the NAS over SMB. Check out the official [Tips and Troubleshooting for Connecting Aqara Camera to NAS](https://forum.aqara.com/t/tips-and-troubleshooting-for-connecting-aqara-camera-to-nas/352469) guide from the Aqara team for more info, which covers the supported SMB versions, which cameras need an SD card and fixes for common connection problems.
+
+The footage is saved to the NAS using the below directory structure, where each camera has its own directory, each day is named `YYYYMMDD` and each clip is named after the time of day the footage starts, `HHmmss`.
 
 ```
 aqara_video/
@@ -154,7 +156,7 @@ aqara_video/
 
 Two cron jobs are started from [`instrumentation.ts`](/src/instrumentation.ts) when the server starts, and then run every minute by default. How often each job runs can be changed in the settings, and each one can be run straight away from there too.
 
-- **Scan** — Indexes the footage into a [LokiJS] database, only re-scanning the day directories that have changed. The duration of each clip is read straight from the MP4 header so no `ffprobe` process is needed.
+- **Footage Scan** — Scans and indexes the footage into a [LokiJS] database, only re-scanning the day directories that have changed. The duration of each clip is read straight from the MP4 header so no `ffprobe` process is needed.
 - **Thumbnails** — Generates a thumbnail for each clip using `ffmpeg`, newest first, one at a time to keep the CPU usage low on the Pi.
 
 The cameras split activity into multiple short files with gaps between them while they re-trigger, so clips that start within 60 seconds of the previous clip ending are grouped into a single event. This tolerance is defined by `eventGapTolerance` in [`constants.ts`](/src/constants.ts).

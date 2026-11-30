@@ -1,4 +1,5 @@
 import { Metadata, Viewport } from 'next';
+import packageJson from '../../package.json';
 
 /**
  * Describes the app viewport metadata that is
@@ -25,7 +26,7 @@ export const viewport: Viewport = {
  */
 export const metadata: Metadata = {
   title: 'Aqara Cam Replay',
-  description: 'Replay Aqara camera event footage backed up to a NAS.',
+  description: packageJson.description,
   robots: {
     index: false,
     follow: false,
