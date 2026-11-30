@@ -12,7 +12,7 @@ import { LoaderStatus } from './types';
 type Props = BaseProps;
 
 /**
- * Describes the indexing status
+ * Describes the status
  * shown under the app name
  */
 interface StatusDisplay {
@@ -21,7 +21,7 @@ interface StatusDisplay {
 }
 
 /**
- * Used to get the loader status and text to show for the indexing
+ * Used to get the loader status and text to show for the
  * status, the footage scan takes priority over the thumbnails
  *
  * @param status The index status
@@ -31,7 +31,7 @@ const getStatusDisplay = (status: IndexStatus): StatusDisplay => {
   if (status.isScanning === true) {
     return {
       loaderStatus: 'loading',
-      text: 'Indexing footage',
+      text: 'Scanning footage',
     };
   }
 
@@ -45,7 +45,7 @@ const getStatusDisplay = (status: IndexStatus): StatusDisplay => {
   if (status.error != null) {
     return {
       loaderStatus: 'error',
-      text: 'Indexing failed',
+      text: 'Footage scan failed',
     };
   }
 
@@ -57,9 +57,9 @@ const getStatusDisplay = (status: IndexStatus): StatusDisplay => {
 
 /**
  * Used to render the header at the top of the sidebar, which
- * contains the app name, the indexing status and the settings
+ * contains the app name, the status and the settings
  *
- * The indexing status sits under the app name
+ * The status sits under the app name
  * so the header fits the width of the sidebar
  *
  * @param props The component props

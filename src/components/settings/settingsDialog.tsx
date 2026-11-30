@@ -43,14 +43,15 @@ const speedOptions: SegmentedOption<Speed>[] = speeds.map((speed) => {
 });
 
 /**
- * Used to get the text shown under the last run setting,
+ * Used to get the text shown under the run now settings,
  * which is the time the cron job last finished
  *
  * @param isRunning Whether the job is running
+ * @param prefix The text shown before the time, such as `Last scanned`
  * @param finishedAt The timestamp, in milliseconds, the job last finished
  * @returns The last run text
  */
-const getLastRunText = (isRunning: boolean, finishedAt?: number): string => {
+const getLastRunText = (isRunning: boolean, prefix: string, finishedAt?: number): string => {
   if (isRunning === true) {
     return 'Running now';
   }
@@ -62,12 +63,12 @@ const getLastRunText = (isRunning: boolean, finishedAt?: number): string => {
   const date = new Date(finishedAt);
   const seconds = (date.getHours() * 3600) + (date.getMinutes() * 60) + date.getSeconds();
 
-  return `Finished at ${formatTime(seconds, false)}`;
+  return `${prefix} at ${formatTime(seconds, false)}`;
 };
 
 /**
  * Used to render the settings dialog, the appearance and playback settings
- * are saved in this browser, and the indexing and thumbnail settings are
+ * are saved in this browser, and the footage scan and thumbnail settings are
  * saved on the server and shared by every device.
  *
  * Headless UI handles the focus trap, closing the dialog when clicking
@@ -158,7 +159,7 @@ const SettingsDialog: FunctionComponent<Props> = ({ ref, isOpen, onClose }): Rea
                 />
               </SettingRow>
             </SettingsSection>
-            <SettingsSection title="Indexing">
+            <SettingsSection title="Footage Scan">
               <SettingRow
                 label="Scan interval"
                 description="How often the NAS is checked for new footage"
@@ -172,10 +173,11 @@ const SettingsDialog: FunctionComponent<Props> = ({ ref, isOpen, onClose }): Rea
                 />
               </SettingRow>
               <SettingRow
-                label="Last run"
-                description={getLastRunText(status.isScanning, status.scannedAt)}
+                label="Scan now"
+                description={getLastRunText(status.isScanning, 'Last scanned', status.scannedAt)}
               >
                 <RunButton
+                  label="Scan now"
                   isRunning={status.isScanning}
                   onClick={() => void scanNow()}
                 />
@@ -208,11 +210,12 @@ const SettingsDialog: FunctionComponent<Props> = ({ ref, isOpen, onClose }): Rea
                 />
               </SettingRow>
               <SettingRow
-                label="Last run"
-                description={getLastRunText(status.isThumbnailBatchRunning, status.thumbnailsGeneratedAt)}
+                label="Generate now"
+                description={getLastRunText(status.isThumbnailBatchRunning, 'Last generated', status.thumbnailsGeneratedAt)}
                 isDisabled={settings.isThumbnailsEnabled === false}
               >
                 <RunButton
+                  label="Generate now"
                   isRunning={status.isThumbnailBatchRunning}
                   isDisabled={settings.isThumbnailsEnabled === false}
                   onClick={() => void generateThumbnailsNow()}

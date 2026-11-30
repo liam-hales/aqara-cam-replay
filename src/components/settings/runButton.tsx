@@ -6,6 +6,7 @@ import { BaseProps } from '../../types';
  * The `RunButton` component props
  */
 interface Props extends BaseProps<HTMLButtonElement> {
+  readonly label: string;
   readonly isRunning: boolean;
   readonly isDisabled?: boolean;
   readonly onClick: () => void;
@@ -22,9 +23,9 @@ interface Props extends BaseProps<HTMLButtonElement> {
  * @param props The component props
  * @returns The `RunButton` component
  */
-const RunButton: FunctionComponent<Props> = ({ ref, className, isRunning, isDisabled = false, onClick }): ReactElement<Props> => {
+const RunButton: FunctionComponent<Props> = ({ ref, className, label, isRunning, isDisabled = false, onClick }): ReactElement<Props> => {
   const isInactive = (isRunning === true || isDisabled === true);
-  const label = (isRunning === true) ? 'Running' : 'Run now';
+  const title = (isRunning === true) ? 'Running' : label;
 
   /**
    * Used to run the job when the button is
@@ -47,8 +48,8 @@ const RunButton: FunctionComponent<Props> = ({ ref, className, isRunning, isDisa
         aria-disabled:cursor-default aria-disabled:hover:bg-surface-low
         ${(isDisabled === true) ? 'opacity-50' : ''}
       `}
-      title={label}
-      aria-label={label}
+      title={title}
+      aria-label={title}
       aria-disabled={isInactive}
       onClick={handleClick}
     >

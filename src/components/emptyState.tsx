@@ -13,7 +13,7 @@ type Props = BaseProps;
 
 /**
  * Used to render the empty state shown when there is no footage
- * to play, either because it is still being indexed or none exists
+ * to play, either because it is still being scanned or none exists
  *
  * @param props The component props
  * @returns The `EmptyState` component
@@ -42,7 +42,7 @@ const EmptyState: FunctionComponent<Props> = ({ className }): ReactElement<Props
           : (status.hasScanned === false)
               ? (
                   <Loader status="loading">
-                    Indexing footage, this can take a few minutes the first time
+                    Scanning footage, this can take a few minutes the first time
                   </Loader>
                 )
               : (
