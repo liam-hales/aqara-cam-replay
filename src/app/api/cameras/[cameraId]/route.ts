@@ -1,4 +1,4 @@
-import { clipParamsSchema, renameCameraSchema } from '../../../../schemas';
+import { renameCameraSchema, routeParamsSchema } from '../../../../schemas';
 import { getCamera, renameCamera } from '../../../../server/services';
 import { errorResponse } from '../../../../server/helpers';
 import { parseJson } from '../../../../helpers';
@@ -8,7 +8,7 @@ import { CameraRouteContext } from '../../types';
  * The schemas used to validate the
  * camera params and request body
  */
-const paramsSchema = clipParamsSchema.pick({
+const paramsSchema = routeParamsSchema.pick({
   cameraId: true,
 });
 

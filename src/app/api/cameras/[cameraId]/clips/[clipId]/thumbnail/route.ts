@@ -1,6 +1,14 @@
-import { clipParamsSchema } from '../../../../../../schemas';
-import { errorResponse, isNotFoundError, resolveThumbnailPath, streamFile } from '../../../../../../server/helpers';
-import { ClipRouteContext } from '../../../../types';
+import { routeParamsSchema } from '../../../../../../../schemas';
+import { errorResponse, isNotFoundError, resolveThumbnailPath, streamFile, toClipLocation } from '../../../../../../../server/helpers';
+import { ClipRouteContext } from '../../../../../types';
+
+/**
+ * The schema used to validate the clip params
+ */
+const paramsSchema = routeParamsSchema.pick({
+  cameraId: true,
+  clipId: true,
+});
 
 /**
  * Used to serve the thumbnail
@@ -11,16 +19,18 @@ import { ClipRouteContext } from '../../../../types';
  * @returns The thumbnail image response
  */
 export const GET = async (request: Request, context: ClipRouteContext): Promise<Response> => {
-  const result = clipParamsSchema.safeParse(await context.params);
+  const result = paramsSchema.safeParse(await context.params);
 
   if (result.success === false) {
     return errorResponse('Invalid clip', 400);
   }
 
+  const { cameraId, clipId } = result.data;
+
   try {
     return await streamFile({
       request: request,
-      filePath: resolveThumbnailPath(result.data),
+      filePath: resolveThumbnailPath(toClipLocation(cameraId, clipId)),
       contentType: 'image/jpeg',
     });
   }

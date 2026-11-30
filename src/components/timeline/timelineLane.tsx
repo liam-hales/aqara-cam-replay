@@ -1,5 +1,5 @@
 import { FunctionComponent, ReactElement, memo } from 'react';
-import { BaseProps, FootageEvent } from '../../types';
+import { BaseProps, TimelineEvent } from '../../types';
 import { TimelineView } from '../types';
 
 /**
@@ -7,7 +7,7 @@ import { TimelineView } from '../types';
  */
 interface Props extends BaseProps {
   readonly cameraId: string;
-  readonly events: FootageEvent[];
+  readonly events: TimelineEvent[];
   readonly view: TimelineView;
   readonly width: number;
   readonly isSelected: boolean;
@@ -61,7 +61,7 @@ const TimelineLane: FunctionComponent<Props> = (props): ReactElement<Props> => {
                 event.clips.map((clip) => {
                   return (
                     <div
-                      key={clip.time}
+                      key={clip.id}
                       className={`absolute inset-y-0 ${(isSelected === true) ? 'bg-accent' : 'bg-content-secondary/70'}`}
                       style={{
                         left: toX(clip.start) - left,

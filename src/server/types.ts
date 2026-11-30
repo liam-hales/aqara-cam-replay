@@ -55,11 +55,26 @@ export interface SettingsEntity {
 }
 
 /**
- * Describes the parameters used
- * to identify a single clip
+ * Describes the location of a single clip file
+ * within the footage directory
+ *
+ * - `day` is the day directory name, for example `20260830`
+ * - `time` is the file name without the extension, for example `001255`
  */
-export interface ClipParams {
+export interface ClipLocation {
   readonly cameraId: string;
   readonly day: string;
   readonly time: string;
+}
+
+/**
+ * Describes a group of clips from a single camera which make up an event
+ *
+ * - `start` is the number of seconds into the day the first clip starts
+ * - `end` is the number of seconds into the day the last clip ends
+ */
+export interface ClipGroup {
+  readonly start: number;
+  readonly end: number;
+  readonly clips: ClipEntity[];
 }

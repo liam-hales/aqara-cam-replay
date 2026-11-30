@@ -1,7 +1,7 @@
 import parseTime from './parseTime.helper';
 import formatTime from './formatTime.helper';
 import formatDuration from './formatDuration.helper';
-import groupEvents from './groupEvents.helper';
+import toTimelineEvents from './toTimelineEvents.helper';
 import getCameraName from './getCameraName.helper';
 import fetchApi from './fetchApi.helper';
 import moveItem from './moveItem.helper';
@@ -12,7 +12,7 @@ export {
   parseTime,
   formatTime,
   formatDuration,
-  groupEvents,
+  toTimelineEvents,
   getCameraName,
   fetchApi,
   moveItem,

@@ -10,7 +10,6 @@ import { formatTime, getCameraName } from '../../helpers';
 interface Props extends BaseProps {
   readonly target: TimelineTarget;
   readonly camera?: Camera;
-  readonly day: string;
   readonly width: number;
 }
 
@@ -27,7 +26,7 @@ const tooltipWidth = 176;
  * @param props The component props
  * @returns The `TimelineTooltip` component
  */
-const TimelineTooltip: FunctionComponent<Props> = ({ className, target, camera, day, width }): ReactElement<Props> => {
+const TimelineTooltip: FunctionComponent<Props> = ({ className, target, camera, width }): ReactElement<Props> => {
   const { x, time, clip } = target;
   const left = Math.min(Math.max(x - (tooltipWidth / 2), 0), Math.max(width - tooltipWidth, 0));
 
@@ -43,7 +42,7 @@ const TimelineTooltip: FunctionComponent<Props> = ({ className, target, camera, 
         (clip?.hasThumbnail === true && camera != null) && (
           <Image
             className="w-full h-auto bg-black rounded-lg"
-            src={`/api/thumbnail/${encodeURIComponent(camera.id)}/${day}/${clip.time}`}
+            src={`/api/cameras/${encodeURIComponent(camera.id)}/clips/${clip.id}/thumbnail`}
             alt={`Thumbnail for ${formatTime(clip.start)}`}
             width={320}
             height={180}

@@ -1,10 +1,10 @@
 'use client';
 
-import { CSSProperties, FunctionComponent, PointerEvent, ReactElement, useEffect, useRef, useState } from 'react';
+import { CSSProperties, FunctionComponent, PointerEvent, ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { LocateFixed, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { IconButton, TimelineLane, TimelineRuler, TimelineTooltip } from '../';
 import { usePlayer } from '../../hooks';
-import { BaseProps, Clip } from '../../types';
+import { BaseProps, TimelineClip, TimelineEvent } from '../../types';
 import { TimelineTarget, TimelineView } from '../types';
 import { daySeconds, minTimelineSpan } from '../../constants';
 import { formatTime, getCameraName } from '../../helpers';
@@ -35,6 +35,12 @@ const fullDayView: TimelineView = {
 const snapDistance = 8;
 
 /**
+ * Used for the lanes of the cameras without any events, so the
+ * lanes are given the same array each render and are not re-rendered
+ */
+const noEvents: TimelineEvent[] = [];
+
+/**
  * Used to clamp a timeline view so it stays within the
  * day and the span is within the allowed zoom levels
  *
@@ -61,7 +67,7 @@ const clampView = (start: number, span: number): TimelineView => {
  * @returns The `Timeline` component
  */
 const Timeline: FunctionComponent<Props> = ({ ref, className, height }): ReactElement<Props> => {
-  const { cameras, dayData, cameraId, position, seekCount, isPlaying, seek, selectCamera } = usePlayer();
+  const { cameras, day, dayEvents, cameraId, position, seekCount, isPlaying, seek, selectCamera } = usePlayer();
 
   const trackRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState<number>(0);
@@ -71,6 +77,7 @@ const Timeline: FunctionComponent<Props> = ({ ref, className, height }): ReactEl
   const [isFollowing, setIsFollowing] = useState<boolean>(true);
 
   const isPlayheadVisible = (position >= view.start && position <= (view.start + view.span));
+  const eventsByCamera = useMemo(() => Map.groupBy(dayEvents, (event) => event.cameraId), [dayEvents]);
 
   /**
    * Used to convert a number of seconds
@@ -107,7 +114,7 @@ const Timeline: FunctionComponent<Props> = ({ ref, className, height }): ReactEl
    */
   useEffect(() => {
     setView(fullDayView);
-  }, [dayData?.day]);
+  }, [day]);
 
   /**
    * Used to follow the playhead again when the player
@@ -210,14 +217,13 @@ const Timeline: FunctionComponent<Props> = ({ ref, className, height }): ReactEl
       : undefined;
 
     const targetCameraId = laneCameraId ?? cameraId;
-    const clips = dayData?.cameras
-      .find((camera) => camera.cameraId === targetCameraId)
-      ?.events
-      .flatMap((event) => event.clips) ?? [];
+    const clips = (targetCameraId != null)
+      ? eventsByCamera.get(targetCameraId)?.flatMap((event) => event.clips) ?? []
+      : [];
 
     // Find the clip closest to the time
     // being pointed at on the lane
-    const closest = clips.reduce<{ clip?: Clip; distance: number; }>((result, clip) => {
+    const closest = clips.reduce<{ clip?: TimelineClip; distance: number; }>((result, clip) => {
       const end = clip.start + clip.duration;
       const distance = Math.max(clip.start - time, time - end, 0);
 
@@ -393,7 +399,7 @@ const Timeline: FunctionComponent<Props> = ({ ref, className, height }): ReactEl
           {
             cameras.map((camera) => {
               const isSelected = (camera.id === cameraId);
-              const eventCount = dayData?.cameras.find((item) => item.cameraId === camera.id)?.events.length ?? 0;
+              const eventCount = eventsByCamera.get(camera.id)?.length ?? 0;
 
               return (
                 <button
@@ -433,7 +439,7 @@ const Timeline: FunctionComponent<Props> = ({ ref, className, height }): ReactEl
           />
           {
             cameras.map((camera) => {
-              const events = dayData?.cameras.find((item) => item.cameraId === camera.id)?.events ?? [];
+              const events = eventsByCamera.get(camera.id) ?? noEvents;
 
               return (
                 <TimelineLane
@@ -468,11 +474,10 @@ const Timeline: FunctionComponent<Props> = ({ ref, className, height }): ReactEl
             )
           }
           {
-            (hover != null && dayData != null) && (
+            (hover != null) && (
               <TimelineTooltip
                 target={hover}
                 camera={hoverCamera}
-                day={dayData.day}
                 width={width}
               />
             )

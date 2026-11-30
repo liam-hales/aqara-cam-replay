@@ -5,7 +5,7 @@ import { generateThumbnailsNow } from '../../../../server/services';
  * rather than waiting for the next tick, a large batch runs
  * in the background
  *
- * @returns The index status response
+ * @returns The job status response
  */
 export const POST = async (): Promise<Response> => {
   return Response.json(await generateThumbnailsNow());

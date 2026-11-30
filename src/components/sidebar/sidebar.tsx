@@ -18,7 +18,7 @@ type Props = BaseProps;
  * @returns The `Sidebar` component
  */
 const Sidebar: FunctionComponent<Props> = ({ className }): ReactElement<Props> => {
-  const { days, dayData, selectDay } = usePlayer();
+  const { days, day, selectDay } = usePlayer();
 
   return (
     <aside className={`${className ?? ''} flex flex-col gap-y-3 overflow-y-auto no-scrollbar`}>
@@ -31,7 +31,7 @@ const Sidebar: FunctionComponent<Props> = ({ className }): ReactElement<Props> =
       <section className="border border-solid border-divider rounded-2xl p-3">
         <Calendar
           days={days}
-          selectedDay={dayData?.day}
+          selectedDay={day}
           onSelect={selectDay}
         />
       </section>

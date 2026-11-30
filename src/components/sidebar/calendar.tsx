@@ -3,14 +3,14 @@
 import { FunctionComponent, ReactElement, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { IconButton } from '../';
-import { BaseProps, DaySummary } from '../../types';
+import { BaseProps, Day } from '../../types';
 import { formatDay, parseDay, toDay } from '../../helpers';
 
 /**
  * The `Calendar` component props
  */
 interface Props extends BaseProps {
-  readonly days: DaySummary[];
+  readonly days: Day[];
   readonly selectedDay?: string;
   readonly onSelect: (day: string) => void;
 }
@@ -30,7 +30,7 @@ const weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
  */
 const Calendar: FunctionComponent<Props> = ({ className, days, selectedDay, onSelect }): ReactElement<Props> => {
   const [month, setMonth] = useState(() => {
-    const day = selectedDay ?? days.at(-1)?.day;
+    const day = selectedDay ?? days.at(-1)?.date;
 
     // If there is no day to show then
     // default to the current month
@@ -66,7 +66,7 @@ const Calendar: FunctionComponent<Props> = ({ className, days, selectedDay, onSe
   }, [selectedDay]);
 
   const counts = useMemo(() => {
-    return new Map(days.map((day) => [day.day, day.eventCount]));
+    return new Map(days.map((day) => [day.date, day.eventCount]));
   }, [days]);
 
   // Work out which weekday the month starts on, where

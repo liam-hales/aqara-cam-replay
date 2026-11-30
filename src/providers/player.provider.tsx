@@ -3,23 +3,30 @@
 import { FunctionComponent, ReactElement, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { PlayerContext } from '../context';
 import { SeekOptions, VideoSlot } from '../context/types';
-import { Camera, Clip, DayData, DaySummary, FootageEvent, IndexStatus, Preferences, Settings, Speed } from '../types';
-import { cookieMaxAge, indexingRefreshInterval, preferencesCookie, refreshInterval, seekSeconds } from '../constants';
-import { fetchApi, formatTime } from '../helpers';
+import { Camera, Day, FootageEvent, JobStatus, Preferences, Settings, Speed, TimelineClip, TimelineEvent } from '../types';
+import { busyRefreshInterval, cookieMaxAge, preferencesCookie, refreshInterval, seekSeconds } from '../constants';
+import { fetchApi, formatTime, toTimelineEvents } from '../helpers';
 
 /**
  * Describes the initial state passed to the
  * `PlayerProvider`, loaded on the server
+ *
+ * - `day` is the selected day in the `YYYY-MM-DD` format
+ * - `events` is the events recorded on the selected day by every camera
+ * - `timeZone` is the time zone of the server, which must match the time zone the cameras are set to
+ * - `position` is the number of seconds into the day to start from, defaults to the first event
  */
 export interface InitialPlayerState {
-  readonly status: IndexStatus;
+  readonly status: JobStatus;
   readonly settings: Settings;
   readonly preferences: Preferences;
   readonly cameras: Camera[];
-  readonly days: DaySummary[];
-  readonly dayData?: DayData;
+  readonly days: Day[];
+  readonly day?: string;
+  readonly events: FootageEvent[];
+  readonly timeZone: string;
   readonly cameraId?: string;
-  readonly position: number;
+  readonly position?: number;
 }
 
 /**
@@ -40,15 +47,33 @@ interface ResolvedPosition {
 }
 
 /**
- * Used to get the events for a
- * given camera from the day data
+ * Used to get the ID of the first camera, in the order the
+ * cameras have been arranged in, that has events on the day
  *
- * @param dayData The day data
- * @param cameraId The camera ID
- * @returns The camera events
+ * @param cameras The cameras
+ * @param events The events recorded on the day by every camera
+ * @returns The camera ID or `undefined` if there are no events
  */
-const getCameraEvents = (dayData?: DayData, cameraId?: string): FootageEvent[] => {
-  return dayData?.cameras.find((camera) => camera.cameraId === cameraId)?.events ?? [];
+const getFirstCameraId = (cameras: Camera[], events: TimelineEvent[]): string | undefined => {
+  return cameras.find((camera) => events.some((event) => event.cameraId === camera.id))?.id;
+};
+
+/**
+ * Used to fetch the events recorded on a day by every camera
+ * and convert them into the events used by the timeline
+ *
+ * @param day The day in the `YYYY-MM-DD` format
+ * @param timeZone The time zone the cameras are set to
+ * @returns The timeline events
+ */
+const fetchDayEvents = async (day: string, timeZone: string): Promise<TimelineEvent[]> => {
+  const events = await fetchApi<FootageEvent[]>(`/days/${day}/events`);
+
+  return toTimelineEvents({
+    day: day,
+    events: events,
+    timeZone: timeZone,
+  });
 };
 
 /**
@@ -81,18 +106,35 @@ const savePreferences = (preferences: Preferences): void => {
  * );
  */
 const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): ReactElement<Props> => {
+  const { timeZone } = initialState;
+
   const [environment, setEnvironment] = useState<'client' | 'server'>('server');
-  const [status, setStatus] = useState<IndexStatus>(initialState.status);
+  const [status, setStatus] = useState<JobStatus>(initialState.status);
   const [settings, setSettings] = useState<Settings>(initialState.settings);
   const [preferences, setPreferences] = useState<Preferences>(initialState.preferences);
 
   const [cameras, setCameras] = useState<Camera[]>(initialState.cameras);
-  const [days, setDays] = useState<DaySummary[]>(initialState.days);
-  const [dayData, setDayData] = useState<DayData | undefined>(initialState.dayData);
+  const [days, setDays] = useState<Day[]>(initialState.days);
+  const [day, setDay] = useState<string | undefined>(initialState.day);
+  const [dayEvents, setDayEvents] = useState<TimelineEvent[]>(() => {
+    return (initialState.day != null)
+      ? toTimelineEvents({
+          day: initialState.day,
+          events: initialState.events,
+          timeZone: timeZone,
+        })
+      : [];
+  });
   const [isLoadingDay, setIsLoadingDay] = useState<boolean>(false);
   const [cameraId, setCameraId] = useState<string | undefined>(initialState.cameraId);
 
-  const [position, setPosition] = useState<number>(initialState.position);
+  // Default to the start of the first event recorded by
+  // the selected camera if no position has been given
+  const [position, setPosition] = useState<number>(() => {
+    return initialState.position ??
+      dayEvents.find((event) => event.cameraId === initialState.cameraId)?.start ??
+      0;
+  });
   const [seekCount, setSeekCount] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [isBuffering, setIsBuffering] = useState<boolean>(false);
@@ -103,8 +145,7 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
   const videoA = useRef<HTMLVideoElement>(null);
   const videoB = useRef<HTMLVideoElement>(null);
 
-  const day = dayData?.day;
-  const events = useMemo(() => getCameraEvents(dayData, cameraId), [dayData, cameraId]);
+  const events = useMemo(() => dayEvents.filter((event) => event.cameraId === cameraId), [dayEvents, cameraId]);
   const clips = useMemo(() => events.flatMap((event) => event.clips), [events]);
 
   /**
@@ -113,12 +154,12 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
    *
    * - `sources` is the video URL loaded into each slot
    * - `slot` is the active slot playing the current clip
-   * - `clipTime` is the time of the current clip
+   * - `clipId` is the ID of the current clip
    */
   const engine = useRef<{
     sources: [string | undefined, string | undefined];
     slot: VideoSlot;
-    clipTime?: string;
+    clipId?: string;
   }>({
     sources: [undefined, undefined],
     slot: 0,
@@ -177,15 +218,15 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
   };
 
   /**
-   * Used to build the video URL for a clip
-   * using the latest camera and day
+   * Used to build the video URL for a
+   * clip using the latest camera
    *
    * @param clip The clip
    * @returns The clip video URL
    */
-  const getClipUrl = (clip: Clip): string => {
-    const { cameraId = '', day = '' } = latest.current;
-    return `/api/video/${encodeURIComponent(cameraId)}/${day}/${clip.time}`;
+  const getClipUrl = (clip: TimelineClip): string => {
+    const { cameraId = '' } = latest.current;
+    return `/api/cameras/${encodeURIComponent(cameraId)}/clips/${clip.id}/video`;
   };
 
   /**
@@ -196,7 +237,7 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
    * @param clip The clip to load
    * @returns The video element
    */
-  const loadSlot = (slot: VideoSlot, clip: Clip): HTMLVideoElement | null => {
+  const loadSlot = (slot: VideoSlot, clip: TimelineClip): HTMLVideoElement | null => {
     const video = getVideo(slot);
     const url = getClipUrl(clip);
 
@@ -279,7 +320,7 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
       setActiveSlot(slot);
     }
 
-    engine.current.clipTime = clip.time;
+    engine.current.clipId = clip.id;
     setPosition(clip.start + offset);
 
     if (shouldPlay === true) {
@@ -384,7 +425,7 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
    */
   const syncPosition = (): void => {
     const video = getVideo(engine.current.slot);
-    const clip = latest.current.clips.find((item) => item.time === engine.current.clipTime);
+    const clip = latest.current.clips.find((item) => item.id === engine.current.clipId);
 
     if (video != null && clip != null) {
       setPosition(clip.start + video.currentTime);
@@ -459,9 +500,9 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
    */
   const refresh = async (): Promise<void> => {
     const [nextStatus, nextCameras, nextDays] = await Promise.all([
-      fetchApi<IndexStatus>('/status'),
+      fetchApi<JobStatus>('/status'),
       fetchApi<Camera[]>('/cameras'),
-      fetchApi<DaySummary[]>('/days'),
+      fetchApi<Day[]>('/days'),
     ]);
 
     setStatus(nextStatus);
@@ -469,39 +510,42 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
     setDays(nextDays);
 
     const currentDay = latest.current.day;
-    const latestDay = nextDays.at(-1)?.day;
+    const latestDay = nextDays.at(-1)?.date;
 
-    // Only fetch the day data if the selected day is the latest
+    // Only fetch the events if the selected day is the latest
     // day as that is the only day new footage will be added to
     if (latestDay == null || (currentDay != null && currentDay !== latestDay)) {
       return;
     }
 
-    const nextDayData = await fetchApi<DayData>(`/days/${currentDay ?? latestDay}`);
+    const nextEvents = await fetchDayEvents(currentDay ?? latestDay, timeZone);
 
-    // If no day was selected because the footage was still
-    // being indexed then select the first camera with events
+    // If no day was selected because the footage was still being
+    // scanned then select the latest day and the first camera with events
     if (currentDay == null) {
-      const camera = nextDayData.cameras.find((item) => item.events.length > 0);
+      const nextCameraId = getFirstCameraId(nextCameras, nextEvents);
 
-      pendingPosition.current = camera?.events[0]?.start;
-      setCameraId(camera?.cameraId);
+      pendingPosition.current = nextEvents.find((event) => event.cameraId === nextCameraId)?.start;
+      setCameraId(nextCameraId);
+      setDay(latestDay);
     }
 
-    setDayData(nextDayData);
+    setDayEvents(nextEvents);
   };
 
+  const hasScanned = (status.scan.lastRun != null);
+
   /**
-   * Used to periodically refresh the data, more often while the footage
-   * is being scanned or indexed or its thumbnails are being generated
+   * Used to periodically refresh the data, more often while the
+   * footage is being scanned or its thumbnails are being generated
    */
   useEffect(() => {
-    const isIndexing = (
-      status.hasScanned === false ||
-      status.isScanning === true ||
+    const isBusy = (
+      hasScanned === false ||
+      status.scan.isRunning === true ||
       days.length === 0 ||
-      status.isGeneratingThumbnails === true ||
-      status.isThumbnailBatchRunning === true
+      status.thumbnails.isPending === true ||
+      status.thumbnails.isRunning === true
     );
     const interval = setInterval(() => {
       void (async (): Promise<void> => {
@@ -512,12 +556,12 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
           console.error('refresh() -> ', error);
         }
       })();
-    }, (isIndexing === true) ? indexingRefreshInterval : refreshInterval);
+    }, (isBusy === true) ? busyRefreshInterval : refreshInterval);
 
     return () => {
       clearInterval(interval);
     };
-  }, [status.hasScanned, status.isScanning, status.isGeneratingThumbnails, status.isThumbnailBatchRunning, days.length]);
+  }, [hasScanned, status.scan.isRunning, status.thumbnails.isPending, status.thumbnails.isRunning, days.length]);
 
   /**
    * Used to update one or more of the app settings,
@@ -558,7 +602,7 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
     // Fetch the status straight away as changing a setting can start
     // a job, such as turning thumbnails on, so the dialog shows it running
     try {
-      setStatus(await fetchApi<IndexStatus>('/status'));
+      setStatus(await fetchApi<JobStatus>('/status'));
     }
     catch (error) {
       console.error('updateSettings() -> ', error);
@@ -587,7 +631,7 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
    */
   const scanNow = async (): Promise<void> => {
     try {
-      const nextStatus = await fetchApi<IndexStatus>('/jobs/scan', {
+      const nextStatus = await fetchApi<JobStatus>('/jobs/scan', {
         method: 'POST',
       });
 
@@ -595,7 +639,7 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
 
       // If the scan has already finished then refresh straight away, otherwise
       // the faster refresh used while scanning picks up the new footage
-      if (nextStatus.isScanning === false) {
+      if (nextStatus.scan.isRunning === false) {
         await refresh();
       }
     }
@@ -610,7 +654,7 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
    */
   const generateThumbnailsNow = async (): Promise<void> => {
     try {
-      const nextStatus = await fetchApi<IndexStatus>('/jobs/thumbnails', {
+      const nextStatus = await fetchApi<JobStatus>('/jobs/thumbnails', {
         method: 'POST',
       });
 
@@ -627,7 +671,7 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
    * Used to select the day to play
    * the footage from
    *
-   * @param nextDay The day in the `YYYYMMDD` format
+   * @param nextDay The day in the `YYYY-MM-DD` format
    */
   const selectDay = async (nextDay: string): Promise<void> => {
     if (nextDay === day) {
@@ -638,18 +682,20 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
     setIsPlaying(false);
 
     try {
-      const nextDayData = await fetchApi<DayData>(`/days/${nextDay}`);
+      const nextEvents = await fetchDayEvents(nextDay, timeZone);
 
       // If the selected camera has no events on the new day
       // then switch to the first camera that does
-      const nextCamera = nextDayData.cameras.find((camera) => camera.cameraId === cameraId && camera.events.length > 0) ??
-        nextDayData.cameras.find((camera) => camera.events.length > 0);
+      const nextCameraId = (nextEvents.some((event) => event.cameraId === cameraId) === true)
+        ? cameraId
+        : getFirstCameraId(cameras, nextEvents);
 
-      pendingPosition.current = nextCamera?.events.at(0)?.start ?? 0;
-      setDayData(nextDayData);
+      pendingPosition.current = nextEvents.find((event) => event.cameraId === nextCameraId)?.start ?? 0;
+      setDay(nextDay);
+      setDayEvents(nextEvents);
 
-      if (nextCamera != null) {
-        setCameraId(nextCamera.cameraId);
+      if (nextCameraId != null) {
+        setCameraId(nextCameraId);
       }
     }
     catch (error) {
@@ -749,7 +795,7 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
 
     // If no clip has been loaded yet then load
     // the clip at the current position and play
-    if (video == null || engine.current.clipTime == null) {
+    if (video == null || engine.current.clipId == null) {
       setIsPlaying(true);
       seek(position, {
         play: true,
@@ -858,7 +904,7 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
       return;
     }
 
-    const index = latest.current.clips.findIndex((clip) => clip.time === engine.current.clipTime);
+    const index = latest.current.clips.findIndex((clip) => clip.id === engine.current.clipId);
     const next = latest.current.clips.at(index + 1);
 
     if (index === -1 || next == null) {
@@ -895,7 +941,8 @@ const PlayerProvider: FunctionComponent<Props> = ({ initialState, children }): R
         preferences: preferences,
         cameras: cameras,
         days: days,
-        dayData: dayData,
+        day: day,
+        dayEvents: dayEvents,
         isLoadingDay: isLoadingDay,
         cameraId: cameraId,
         events: events,

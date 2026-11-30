@@ -8,7 +8,7 @@ const globalStore = globalThis as typeof globalThis & {
 
 /**
  * Used to initialise the database and start
- * the footage indexing cron jobs
+ * the footage scan and thumbnail cron jobs
  */
 export const register = async (): Promise<void> => {
   if (process.env.NEXT_RUNTIME === 'nodejs' && globalStore.hasStartedJobs !== true) {

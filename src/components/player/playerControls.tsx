@@ -28,7 +28,7 @@ const PlayerControls: FunctionComponent<Props> = ({ className }): ReactElement<P
   const {
     cameras,
     cameraId,
-    dayData,
+    day,
     events,
     currentEvent,
     position,
@@ -45,10 +45,9 @@ const PlayerControls: FunctionComponent<Props> = ({ className }): ReactElement<P
   const { downloads, startDownload, cancelDownload } = useDownloads();
 
   const camera = cameras.find((item) => item.id === cameraId);
-  const firstClip = currentEvent?.clips.at(0);
 
-  const downloadUrl = (cameraId != null && dayData != null && firstClip != null)
-    ? `/api/download/${encodeURIComponent(cameraId)}/${dayData.day}/${firstClip.time}`
+  const downloadUrl = (cameraId != null && currentEvent != null)
+    ? `/api/cameras/${encodeURIComponent(cameraId)}/events/${currentEvent.id}/download`
     : undefined;
 
   const download = (downloadUrl != null)
@@ -67,7 +66,7 @@ const PlayerControls: FunctionComponent<Props> = ({ className }): ReactElement<P
         <p className="text-white/60 text-[11px] font-mono truncate">
           {
             [
-              (dayData != null) ? formatDay(dayData.day) : undefined,
+              (day != null) ? formatDay(day) : undefined,
               getCameraName(camera),
             ]
               .filter((part) => part != null)

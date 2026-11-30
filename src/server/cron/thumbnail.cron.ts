@@ -1,6 +1,6 @@
 import { CronJob } from 'cron';
 import { dbFind, dbFindOne, dbUpdate, findSettings, generateThumbnail, toCronTime } from '../helpers';
-import { indexStatus } from '../status';
+import { jobStatus } from '../status';
 import { ClipEntity } from '../types';
 import { defaultSettings, thumbnailBatchSize } from '../../constants';
 
@@ -14,7 +14,7 @@ const globalStore = globalThis as typeof globalThis & {
 
 /**
  * Used to track whether `ffmpeg` is available on the host, whether
- * a batch is running is tracked in the index status instead
+ * a batch is running is tracked in the job status instead
  */
 const state = {
   isUnavailable: false,
@@ -47,17 +47,17 @@ const thumbnailCron = globalStore.thumbnailCron ?? CronJob.from({
   onTick: async (): Promise<void> => {
     // If a batch is already running or `ffmpeg` is
     // not available then there is nothing to do
-    if (indexStatus.isThumbnailBatchRunning === true || state.isUnavailable === true) {
+    if (jobStatus.thumbnails.isRunning === true || state.isUnavailable === true) {
       return;
     }
 
-    indexStatus.isThumbnailBatchRunning = true;
+    jobStatus.thumbnails.isRunning = true;
 
     try {
       // If thumbnails have been turned off in
       // the settings then there is nothing to do
       if ((await isEnabled()) === false) {
-        indexStatus.isGeneratingThumbnails = false;
+        jobStatus.thumbnails.isPending = false;
         return;
       }
 
@@ -73,7 +73,7 @@ const thumbnailCron = globalStore.thumbnailCron ?? CronJob.from({
         limit: thumbnailBatchSize,
       });
 
-      indexStatus.isGeneratingThumbnails = (clips.length > 0);
+      jobStatus.thumbnails.isPending = (clips.length > 0);
 
       let generated = 0;
 
@@ -95,7 +95,13 @@ const thumbnailCron = globalStore.thumbnailCron ?? CronJob.from({
           // to generate thumbnails until the app restarts
           if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
             state.isUnavailable = true;
-            indexStatus.isGeneratingThumbnails = false;
+            jobStatus.thumbnails.isPending = false;
+            jobStatus.thumbnails.lastRun = {
+              finishDate: new Date().toISOString(),
+              generatedCount: generated,
+              error: 'FFmpeg is not installed',
+            };
+
             console.error('Thumbnails: "ffmpeg" is not installed, thumbnails will not be generated');
             return;
           }
@@ -131,11 +137,15 @@ const thumbnailCron = globalStore.thumbnailCron ?? CronJob.from({
         },
       });
 
-      indexStatus.isGeneratingThumbnails = (remaining != null && (await isEnabled()) === true);
-      indexStatus.thumbnailsGeneratedAt = Date.now();
+      jobStatus.thumbnails.isPending = (remaining != null && (await isEnabled()) === true);
+      jobStatus.thumbnails.lastRun = {
+        finishDate: new Date().toISOString(),
+        generatedCount: generated,
+        error: null,
+      };
     }
     finally {
-      indexStatus.isThumbnailBatchRunning = false;
+      jobStatus.thumbnails.isRunning = false;
     }
   },
 });

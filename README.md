@@ -43,19 +43,22 @@ There are two ways to install and run the app on the host, such as a Raspberry P
 
 ## Docker 🐳
 
-The [`Dockerfile`](/Dockerfile) builds the app into an image that includes FFmpeg. Docker can build the image straight from the GitHub repo URL, so the repo does not need to be cloned onto the host. The container can be run using either [Docker Compose](#docker-compose) or the [Docker CLI](#docker-cli), mounting the below port and volumes.
+The [`Dockerfile`](/Dockerfile) builds the app into an image that includes FFmpeg. Docker can build the image straight from the GitHub repo URL, so the repo does not need to be cloned onto the host. The container can be run using either [Docker Compose](#docker-compose) or the [Docker CLI](#docker-cli), mounting the below port and volumes and setting the `TZ` environment variable.
 
 | Container             | Description                                                                                      |
 | --------------------- | ------------------------------------------------------------------------------------------------ |
 | Port `8460`           | The web app and API                                                                              |
 | Volume `/app/footage` | The Aqara footage directory which contains a directory for each camera, it can be read-only      |
 | Volume `/app/data`    | The database and thumbnails, mount a volume here so they are kept when the container is replaced |
+| Env `TZ`              | The time zone the cameras are set to, such as `Europe/London`                                    |
+
+> ⚠️ _**WARNING** — Set `TZ` to the time zone the cameras are set to, using its name from the [tz database], the `Europe/London` used below is only an example. The footage is named using the cameras' local time, so `TZ` is used to convert the footage times to UTC, if it is not set the times are treated as UTC and will be out by the time zone offset_
 
 > 📝 _**NOTE** — The image is built from the `main` branch by default, add `#<branch-or-tag>` to the end of the repo URL to build a specific version_
 
 ### Docker Compose
 
-1. Create a `compose.yaml` file, replacing `/mnt/nas/aqara_video` with the path to the footage directory on the host
+1. Create a `compose.yaml` file, replacing `/mnt/nas/aqara_video` with the path to the footage directory on the host and `Europe/London` with the time zone the cameras are set to
 
 ```yaml
 services:
@@ -65,6 +68,8 @@ services:
     restart: unless-stopped
     ports:
       - 8460:8460
+    environment:
+      - TZ=Europe/London
     volumes:
       - /mnt/nas/aqara_video:/app/footage:ro
       - ./data:/app/data
@@ -86,13 +91,14 @@ $ docker compose up -d
 $ docker build -t aqara-cam-replay https://github.com/liam-hales/aqara-cam-replay.git
 ```
 
-2. Run `docker run` to start the container, replacing `/mnt/nas/aqara_video` with the path to the footage directory on the host
+2. Run `docker run` to start the container, replacing `/mnt/nas/aqara_video` with the path to the footage directory on the host and `Europe/London` with the time zone the cameras are set to
 
 ```sh
 $ docker run -d \
     --name aqara-cam-replay \
     --restart unless-stopped \
     -p 8460:8460 \
+    -e TZ=Europe/London \
     -v /mnt/nas/aqara_video:/app/footage:ro \
     -v aqara-cam-replay-data:/app/data \
     aqara-cam-replay
@@ -254,6 +260,7 @@ DATA_DIR = './data'
 
 - `FOOTAGE_DIR` — The path to the Aqara footage directory which contains a directory for each camera
 - `DATA_DIR` — The path to the directory used to store the database and thumbnails, defaults to `./data`
+- `TZ` — The time zone the cameras are set to, using its name from the [tz database] such as `Europe/London`, only needed when it is different to the time zone of the host
 
 ## Start App 🚀
 
@@ -297,5 +304,6 @@ Check out the [`yarn up`] and [`yarn upgrade-interactive`] docs or use the `--he
 [Swagger UI]: https://swagger.io/tools/swagger-ui
 [OpenAPI]: https://www.openapis.org
 [Zod]: https://zod.dev
+[tz database]: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
 [`yarn up`]: https://yarnpkg.com/cli/up
 [`yarn upgrade-interactive`]: https://yarnpkg.com/cli/upgrade-interactive

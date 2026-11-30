@@ -16,6 +16,11 @@ import concatClips from './concatClips.helper';
 import isNotFoundError from './isNotFoundError.helper';
 import errorResponse from './errorResponse.helper';
 import { resolveClipPath, resolveThumbnailPath } from './resolvePaths.helper';
+import groupClips from './groupClips.helper';
+import createDay from './createDay.helper';
+import toFootageEvent from './toFootageEvent.helper';
+import { dayToDate, dateToDay, toFootageDate } from './footageDate.helper';
+import { toClipId, toClipLocation } from './clipId.helper';
 
 export {
   dbFind,
@@ -38,4 +43,12 @@ export {
   errorResponse,
   resolveClipPath,
   resolveThumbnailPath,
+  groupClips,
+  createDay,
+  toFootageEvent,
+  dayToDate,
+  dateToDay,
+  toFootageDate,
+  toClipId,
+  toClipLocation,
 };

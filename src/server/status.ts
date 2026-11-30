@@ -1,29 +1,43 @@
-import { IndexStatus } from '../types';
+import { ScanRun, ThumbnailRun } from '../types';
 
 /**
- * Describes the mutable index status store
+ * Describes the mutable job status store, the next run
+ * dates are read from the cron jobs when the status is requested
  */
-type IndexStatusStore = {
-  -readonly [K in keyof IndexStatus]: IndexStatus[K];
-};
+interface JobStatusStore {
+  readonly scan: {
+    isRunning: boolean;
+    lastRun: ScanRun | null;
+  };
+  readonly thumbnails: {
+    isRunning: boolean;
+    isPending: boolean;
+    lastRun: ThumbnailRun | null;
+  };
+}
 
 /**
- * Used to store the index status on `globalThis` so the
+ * Used to store the job status on `globalThis` so the
  * same status is shared across every Next.js bundle
  */
 const globalStore = globalThis as typeof globalThis & {
-  indexStatus?: IndexStatusStore;
+  jobStatus?: JobStatusStore;
 };
 
 /**
- * The status of the footage indexing, updated by the
- * `scanCron` and `thumbnailCron` jobs each time they run
+ * The status of the footage scan and thumbnail jobs, updated
+ * by the `scanCron` and `thumbnailCron` jobs each time they run
  */
-export const indexStatus: IndexStatusStore = globalStore.indexStatus ?? {
-  isScanning: false,
-  hasScanned: false,
-  isGeneratingThumbnails: false,
-  isThumbnailBatchRunning: false,
+export const jobStatus: JobStatusStore = globalStore.jobStatus ?? {
+  scan: {
+    isRunning: false,
+    lastRun: null,
+  },
+  thumbnails: {
+    isRunning: false,
+    isPending: false,
+    lastRun: null,
+  },
 };
 
-globalStore.indexStatus = indexStatus;
+globalStore.jobStatus = jobStatus;

@@ -2,38 +2,63 @@ import { randomUUID } from 'node:crypto';
 import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { clipParamsSchema } from '../../../../../../schemas';
-import { concatClips, dbFindOne, errorResponse, isNotFoundError, resolveClipPath, streamFile } from '../../../../../../server/helpers';
-import { getDay } from '../../../../../../server/services';
-import { CameraEntity } from '../../../../../../server/types';
-import { formatDay, formatTime, getCameraName } from '../../../../../../helpers';
-import { ClipRouteContext } from '../../../../types';
+import { routeParamsSchema } from '../../../../../../../schemas';
+import {
+  concatClips,
+  dayToDate,
+  dbFind,
+  dbFindOne,
+  errorResponse,
+  groupClips,
+  isNotFoundError,
+  resolveClipPath,
+  streamFile,
+  toClipLocation,
+} from '../../../../../../../server/helpers';
+import { CameraEntity, ClipEntity } from '../../../../../../../server/types';
+import { formatTime, getCameraName } from '../../../../../../../helpers';
+import { EventRouteContext } from '../../../../../types';
 
 /**
- * Used to download the event that contains a given clip as a single MP4 file,
- * multi-clip events are joined together into a temporary file using `ffmpeg`
- * first, so the size of the download is known before it starts
+ * The schema used to validate the event params
+ */
+const paramsSchema = routeParamsSchema.pick({
+  cameraId: true,
+  eventId: true,
+});
+
+/**
+ * Used to download an event as a single MP4 file, multi-clip events
+ * are joined together into a temporary file using `ffmpeg` first, so
+ * the size of the download is known before it starts.
+ *
+ * The event is found using the clip the event ID points to, so the ID
+ * of any clip in the event can be used to download the whole event
  *
  * @param request The request
  * @param context The route context
  * @returns The event video download response
  */
-export const GET = async (request: Request, context: ClipRouteContext): Promise<Response> => {
-  const result = clipParamsSchema.safeParse(await context.params);
+export const GET = async (request: Request, context: EventRouteContext): Promise<Response> => {
+  const result = paramsSchema.safeParse(await context.params);
 
   if (result.success === false) {
-    return errorResponse('Invalid clip', 400);
+    return errorResponse('Invalid event', 400);
   }
 
-  const { cameraId, day, time } = result.data;
-  const { cameras } = await getDay(day);
+  const { cameraId, day, time } = toClipLocation(result.data.cameraId, result.data.eventId);
 
-  // Find the event that contains the
-  // clip for the requested camera
-  const event = cameras
-    .find((camera) => camera.cameraId === cameraId)
-    ?.events
-    .find(({ clips }) => clips.some((clip) => clip.time === time));
+  const clips = await dbFind<ClipEntity>({
+    collectionName: 'clips',
+    query: {
+      cameraId: cameraId,
+      day: day,
+    },
+  });
+
+  // Find the event that contains the clip
+  // the event ID points to
+  const event = groupClips(clips).find((group) => group.clips.some((clip) => clip.time === time));
 
   if (event == null) {
     return errorResponse('Event not found', 404);
@@ -48,31 +73,19 @@ export const GET = async (request: Request, context: ClipRouteContext): Promise<
 
   // Build the file name from the camera name and event start
   // time, removing any characters that are not file name safe
-  const date = formatDay(day, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
-
   const fileName = [
     getCameraName({
       id: cameraId,
-      name: camera?.name,
+      name: camera?.name ?? null,
     }),
-    date.split('/').reverse().join('-'),
+    dayToDate(day),
     formatTime(event.start).replaceAll(':', '-'),
   ]
     .join(' ')
     .replace(/[^\w .-]/g, '')
     .concat('.mp4');
 
-  const filePaths = event.clips.map((clip) => {
-    return resolveClipPath({
-      cameraId: cameraId,
-      day: day,
-      time: clip.time,
-    });
-  });
+  const filePaths = event.clips.map((clip) => resolveClipPath(clip));
 
   try {
     // If the event only has one clip then

@@ -125,6 +125,7 @@ const CameraItem: FunctionComponent<Props> = (props): ReactElement<Props> => {
                   maxLength={64}
                   placeholder={getCameraName({
                     id: camera.id,
+                    name: null,
                   })}
                   autoFocus={true}
                   onChange={(event) => setValue(event.target.value)}

@@ -1,5 +1,5 @@
 import { themes } from '../constants';
-import { Clip } from '../types';
+import { TimelineClip } from '../types';
 
 /**
  * Describes the app themes
@@ -46,5 +46,5 @@ export interface TimelineTarget {
   readonly x: number;
   readonly time: number;
   readonly cameraId?: string;
-  readonly clip?: Clip;
+  readonly clip?: TimelineClip;
 }

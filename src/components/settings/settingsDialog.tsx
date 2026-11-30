@@ -48,19 +48,19 @@ const speedOptions: SegmentedOption<Speed>[] = speeds.map((speed) => {
  *
  * @param isRunning Whether the job is running
  * @param prefix The text shown before the time, such as `Last scanned`
- * @param finishedAt The timestamp, in milliseconds, the job last finished
+ * @param finishDate The ISO 8601 date the job last finished
  * @returns The last run text
  */
-const getLastRunText = (isRunning: boolean, prefix: string, finishedAt?: number): string => {
+const getLastRunText = (isRunning: boolean, prefix: string, finishDate?: string): string => {
   if (isRunning === true) {
     return 'Running now';
   }
 
-  if (finishedAt == null) {
+  if (finishDate == null) {
     return 'Not run yet';
   }
 
-  const date = new Date(finishedAt);
+  const date = new Date(finishDate);
   const seconds = (date.getHours() * 3600) + (date.getMinutes() * 60) + date.getSeconds();
 
   return `${prefix} at ${formatTime(seconds, false)}`;
@@ -174,11 +174,11 @@ const SettingsDialog: FunctionComponent<Props> = ({ ref, isOpen, onClose }): Rea
               </SettingRow>
               <SettingRow
                 label="Scan now"
-                description={getLastRunText(status.isScanning, 'Last scanned', status.scannedAt)}
+                description={getLastRunText(status.scan.isRunning, 'Last scanned', status.scan.lastRun?.finishDate)}
               >
                 <RunButton
                   label="Scan now"
-                  isRunning={status.isScanning}
+                  isRunning={status.scan.isRunning}
                   onClick={() => void scanNow()}
                 />
               </SettingRow>
@@ -211,12 +211,12 @@ const SettingsDialog: FunctionComponent<Props> = ({ ref, isOpen, onClose }): Rea
               </SettingRow>
               <SettingRow
                 label="Generate now"
-                description={getLastRunText(status.isThumbnailBatchRunning, 'Last generated', status.thumbnailsGeneratedAt)}
+                description={getLastRunText(status.thumbnails.isRunning, 'Last generated', status.thumbnails.lastRun?.finishDate)}
                 isDisabled={settings.isThumbnailsEnabled === false}
               >
                 <RunButton
                   label="Generate now"
-                  isRunning={status.isThumbnailBatchRunning}
+                  isRunning={status.thumbnails.isRunning}
                   isDisabled={settings.isThumbnailsEnabled === false}
                   onClick={() => void generateThumbnailsNow()}
                 />

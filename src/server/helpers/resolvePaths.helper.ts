@@ -1,15 +1,15 @@
 import path from 'node:path';
 import { getDataDir, getFootageDir } from '../env';
-import { ClipParams } from '../types';
+import { ClipLocation } from '../types';
 
 /**
  * Used to resolve the absolute path to a
  * clip video file within the footage directory
  *
- * @param params The clip params
+ * @param params The clip location
  * @returns The absolute clip file path
  */
-export const resolveClipPath = (params: ClipParams): string => {
+export const resolveClipPath = (params: ClipLocation): string => {
   const { cameraId, day, time } = params;
 
   const footageDir = getFootageDir();
@@ -28,10 +28,10 @@ export const resolveClipPath = (params: ClipParams): string => {
  * Used to resolve the absolute path to a clip
  * thumbnail image within the data directory
  *
- * @param params The clip params
+ * @param params The clip location
  * @returns The absolute thumbnail file path
  */
-export const resolveThumbnailPath = (params: ClipParams): string => {
+export const resolveThumbnailPath = (params: ClipLocation): string => {
   const { cameraId, day, time } = params;
 
   const thumbnailDir = path.join(getDataDir(), 'thumbnails');

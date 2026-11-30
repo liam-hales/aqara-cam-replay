@@ -1,5 +1,5 @@
 import { RefObject } from 'react';
-import { Camera, Clip, DayData, DaySummary, FootageEvent, IndexStatus, Preferences, Settings, Speed } from '../types';
+import { Camera, Day, JobStatus, Preferences, Settings, Speed, TimelineClip, TimelineEvent } from '../types';
 
 /**
  * Describes the video slots used to play the footage, one slot plays
@@ -26,22 +26,26 @@ export interface SeekOptions {
  * Describes the player state
  * for the `PlayerContext`
  *
+ * - `day` is the selected day in the `YYYY-MM-DD` format
+ * - `dayEvents` is the events recorded on the selected day by every camera
+ * - `events` is the events recorded on the selected day by the selected camera
  * - `seekCount` is the number of times the player has seeked, so a seek
  * can be told apart from playback moving the position
  */
 export interface PlayerState {
   readonly environment: 'client' | 'server';
-  readonly status: IndexStatus;
+  readonly status: JobStatus;
   readonly settings: Settings;
   readonly preferences: Preferences;
   readonly cameras: Camera[];
-  readonly days: DaySummary[];
-  readonly dayData?: DayData;
+  readonly days: Day[];
+  readonly day?: string;
+  readonly dayEvents: TimelineEvent[];
   readonly isLoadingDay: boolean;
   readonly cameraId?: string;
-  readonly events: FootageEvent[];
-  readonly currentEvent?: FootageEvent;
-  readonly currentClip?: Clip;
+  readonly events: TimelineEvent[];
+  readonly currentEvent?: TimelineEvent;
+  readonly currentClip?: TimelineClip;
   readonly position: number;
   readonly seekCount: number;
   readonly isPlaying: boolean;
@@ -92,7 +96,7 @@ export interface PlayerActions {
    * Used to select the day to play
    * the footage from
    *
-   * @param day The day in the `YYYYMMDD` format
+   * @param day The day in the `YYYY-MM-DD` format
    */
   readonly selectDay: (day: string) => Promise<void>;
 

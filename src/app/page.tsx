@@ -2,7 +2,7 @@ import { ReactElement } from 'react';
 import { cookies } from 'next/headers';
 import { App } from '../components';
 import { PlayerProvider } from '../providers';
-import { getCameras, getDay, getDays, getSettings, getStatus } from '../server/services';
+import { getCameras, getDays, getEvents, getSettings, getStatus } from '../server/services';
 import { parsePreferences } from '../server/helpers';
 import { parseTime } from '../helpers';
 import { preferencesCookie, timelineHeightCookie } from '../constants';
@@ -44,13 +44,17 @@ const AppPage = async ({ searchParams }: Props): Promise<ReactElement> => {
 
   // Use the day from the URL if it has footage,
   // otherwise default to the latest day
-  const day = days.find((item) => item.day === params.day)?.day ?? days.at(-1)?.day;
-  const dayData = (day != null) ? await getDay(day) : undefined;
+  const day = days.find((item) => item.date === params.day)?.date ?? days.at(-1)?.date;
+  const events = (day != null)
+    ? await getEvents({
+        date: day,
+      })
+    : [];
 
   // Use the camera from the URL if it exists, otherwise
   // default to the first camera with events on the day
-  const camera = dayData?.cameras.find((item) => item.cameraId === params.camera) ??
-    dayData?.cameras.find((item) => item.events.length > 0);
+  const camera = cameras.find((item) => item.id === params.camera) ??
+    cameras.find((item) => events.some((event) => event.cameraId === item.id));
 
   const time = (typeof params.time === 'string') ? parseTime(params.time) : undefined;
 
@@ -62,9 +66,11 @@ const AppPage = async ({ searchParams }: Props): Promise<ReactElement> => {
         preferences: preferences,
         cameras: cameras,
         days: days,
-        dayData: dayData,
-        cameraId: camera?.cameraId ?? cameras.at(0)?.id,
-        position: time ?? camera?.events.at(0)?.start ?? 0,
+        day: day,
+        events: events,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        cameraId: camera?.id ?? cameras.at(0)?.id,
+        position: time,
       }
     }
     >

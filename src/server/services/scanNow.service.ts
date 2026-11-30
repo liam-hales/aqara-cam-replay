@@ -1,6 +1,6 @@
 import { scanCron, thumbnailCron } from '../cron';
-import { indexStatus } from '../status';
-import { IndexStatus } from '../../types';
+import { jobStatus } from '../status';
+import { JobStatus } from '../../types';
 import getStatus from './getStatus.service';
 
 /**
@@ -10,12 +10,12 @@ import getStatus from './getStatus.service';
  * The scan is not waited for as it can take a while, the scan job marks
  * itself as scanning as soon as it starts so the returned status shows it
  *
- * @returns The index status
+ * @returns The job status
  */
-const scanNow = async (): Promise<IndexStatus> => {
+const scanNow = async (): Promise<JobStatus> => {
   // If a scan is already in progress then
   // there is no need to start another one
-  if (indexStatus.isScanning === false) {
+  if (jobStatus.scan.isRunning === false) {
     void (async (): Promise<void> => {
       await scanCron.fireOnTick();
       await thumbnailCron.fireOnTick();

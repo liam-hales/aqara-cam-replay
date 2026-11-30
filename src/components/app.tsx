@@ -189,7 +189,7 @@ const App: FunctionComponent<Props> = ({ initialTimelineHeight }): ReactElement<
               <>
                 {/* The header is hidden while the footage is scanned for the first time */}
                 {
-                  (status.hasScanned === true) && (
+                  (status.scan.lastRun != null) && (
                     <Header className="w-76 enter-down" />
                   )
                 }

@@ -10,7 +10,7 @@ import parseJson from './parseJson.helper';
  *
  * - Generic type `T` for the response data
  *
- * @param path The API path, for example `/days/20260830`
+ * @param path The API path, for example `/days/2026-08-30/events`
  * @param init The optional request options
  * @returns The response data
  */

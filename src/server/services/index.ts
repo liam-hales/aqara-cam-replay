@@ -4,6 +4,7 @@ import renameCamera from './renameCamera.service';
 import reorderCameras from './reorderCameras.service';
 import getDay from './getDay.service';
 import getDays from './getDays.service';
+import getEvents from './getEvents.service';
 import getStatus from './getStatus.service';
 import getSettings from './getSettings.service';
 import updateSettings from './updateSettings.service';
@@ -17,6 +18,7 @@ export {
   reorderCameras,
   getDay,
   getDays,
+  getEvents,
   getStatus,
   getSettings,
   updateSettings,

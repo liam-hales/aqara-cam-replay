@@ -81,16 +81,16 @@ export const cookieMaxAge = 31536000;
 export const seekSeconds = 5;
 
 /**
- * The interval, in milliseconds, used to
- * check for new footage once indexed
+ * The interval, in milliseconds, used to check for new
+ * footage once the footage scan and thumbnail jobs are idle
  */
 export const refreshInterval = 60000;
 
 /**
- * The interval, in milliseconds, used to check
- * for new footage while it is still being indexed
+ * The interval, in milliseconds, used to check for new footage
+ * while the footage scan or thumbnail jobs are busy
  */
-export const indexingRefreshInterval = 5000;
+export const busyRefreshInterval = 5000;
 
 /**
  * The maximum number of thumbnails to generate

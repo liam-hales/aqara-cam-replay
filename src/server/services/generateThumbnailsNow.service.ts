@@ -1,8 +1,8 @@
 import { dbFindOne, findSettings } from '../helpers';
 import { thumbnailCron } from '../cron';
-import { indexStatus } from '../status';
+import { jobStatus } from '../status';
 import { ClipEntity } from '../types';
-import { IndexStatus } from '../../types';
+import { JobStatus } from '../../types';
 import getStatus from './getStatus.service';
 
 /**
@@ -15,14 +15,14 @@ import getStatus from './getStatus.service';
  * quick so it is waited for, which means the returned status has the new
  * last run time.
  *
- * @returns The index status
+ * @returns The job status
  */
-const generateThumbnailsNow = async (): Promise<IndexStatus> => {
+const generateThumbnailsNow = async (): Promise<JobStatus> => {
   const { isThumbnailsEnabled } = await findSettings();
 
   // If thumbnails are turned off or a batch is already
   // running then there is no need to start another one
-  if (isThumbnailsEnabled === false || indexStatus.isThumbnailBatchRunning === true) {
+  if (isThumbnailsEnabled === false || jobStatus.thumbnails.isRunning === true) {
     return await getStatus();
   }
 

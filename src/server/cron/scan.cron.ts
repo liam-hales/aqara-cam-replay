@@ -1,6 +1,6 @@
 import { CronJob } from 'cron';
 import { scanFootage, toCronTime } from '../helpers';
-import { indexStatus } from '../status';
+import { jobStatus } from '../status';
 import { defaultSettings } from '../../constants';
 
 /**
@@ -12,7 +12,7 @@ const globalStore = globalThis as typeof globalThis & {
 };
 
 /**
- * Used to index the footage on the NAS via a cron
+ * Used to scan the footage on the NAS via a cron
  * job using the `cron` package under the hood
  *
  * - Runs every minute by default, set by the `scanInterval` setting
@@ -26,11 +26,11 @@ const scanCron = globalStore.scanCron ?? CronJob.from({
   onTick: async (): Promise<void> => {
     // If a scan is already in progress then skip
     // this tick to avoid scanning twice at once
-    if (indexStatus.isScanning === true) {
+    if (jobStatus.scan.isRunning === true) {
       return;
     }
 
-    indexStatus.isScanning = true;
+    jobStatus.scan.isRunning = true;
 
     try {
       const { added, removed } = await scanFootage();
@@ -39,16 +39,27 @@ const scanCron = globalStore.scanCron ?? CronJob.from({
         console.info(`Scan: Added ${added} and removed ${removed} clip(s)`);
       }
 
-      indexStatus.error = undefined;
+      jobStatus.scan.lastRun = {
+        finishDate: new Date().toISOString(),
+        addedCount: added,
+        removedCount: removed,
+        error: null,
+      };
     }
     catch (error) {
       console.error('Scan: Failed to scan footage -> ', error);
-      indexStatus.error = (error instanceof Error) ? error.message : 'Unknown error';
+
+      // The number of clips added and removed before
+      // the scan failed is not known, so they are not counted
+      jobStatus.scan.lastRun = {
+        finishDate: new Date().toISOString(),
+        addedCount: 0,
+        removedCount: 0,
+        error: (error instanceof Error) ? error.message : 'Unknown error',
+      };
     }
     finally {
-      indexStatus.isScanning = false;
-      indexStatus.hasScanned = true;
-      indexStatus.scannedAt = Date.now();
+      jobStatus.scan.isRunning = false;
     }
   },
 });

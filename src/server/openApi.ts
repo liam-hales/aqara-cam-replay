@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/naming-convention -- The OpenAPI document keys, such as `$ref`, `application/json` and the schema names, are defined by the OpenAPI spec */
 
 import packageJson from '../../package.json';
-import { clipParamsSchema, renameCameraSchema, reorderCamerasSchema, settingsSchema } from '../schemas';
+import { renameCameraSchema, reorderCamerasSchema, routeParamsSchema, settingsSchema } from '../schemas';
 import { defaultSettings, eventGapTolerance, thumbnailBatchSize } from '../constants';
 import { toJsonSchema } from './helpers';
 
@@ -109,6 +109,22 @@ const fileResponse = (description: string, contentType: string, headers?: object
 };
 
 /**
+ * Used to describe a date property, which
+ * is always an ISO 8601 date in UTC
+ *
+ * @param description The property description
+ * @param isNullable Whether the property can be `null`
+ * @returns The property schema
+ */
+const dateProperty = (description: string, isNullable: boolean = false): object => {
+  return {
+    type: (isNullable === true) ? ['string', 'null'] : 'string',
+    format: 'date-time',
+    description: description,
+  };
+};
+
+/**
  * The example responses, which use the same
  * cameras and clips as the `demo-nas` footage
  */
@@ -129,69 +145,83 @@ const examples = {
   ],
   days: [
     {
-      day: '20260829',
-      eventCount: 14,
+      date: '2026-08-29',
+      eventCount: 72,
     },
     {
-      day: '20260830',
-      eventCount: 9,
+      date: '2026-08-30',
+      eventCount: 112,
     },
   ],
-  day: {
-    day: '20260830',
-    cameras: [
-      {
-        cameraId: 'lumi3.a2bec7bc9f18b672',
-        events: [
-          {
-            id: '20260830-001255',
-            start: 775,
-            end: 787,
-            clips: [
-              {
-                time: '001255',
-                start: 775,
-                duration: 12,
-                hasThumbnail: true,
-              },
-            ],
-          },
-          {
-            id: '20260830-004705',
-            start: 2825,
-            end: 2915,
-            clips: [
-              {
-                time: '004705',
-                start: 2825,
-                duration: 30,
-                hasThumbnail: true,
-              },
-              {
-                time: '004735',
-                start: 2855,
-                duration: 30,
-                hasThumbnail: true,
-              },
-              {
-                time: '004805',
-                start: 2885,
-                duration: 30,
-                hasThumbnail: false,
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  },
+  events: [
+    {
+      id: '20260830-001255',
+      cameraId: 'lumi3.a2bec7bc9f18b672',
+      startDate: '2026-08-29T23:12:55.000Z',
+      endDate: '2026-08-29T23:13:07.000Z',
+      duration: 12,
+      clips: [
+        {
+          id: '20260830-001255',
+          startDate: '2026-08-29T23:12:55.000Z',
+          endDate: '2026-08-29T23:13:07.000Z',
+          duration: 12,
+          hasThumbnail: true,
+        },
+      ],
+    },
+    {
+      id: '20260830-004705',
+      cameraId: 'lumi3.a2bec7bc9f18b672',
+      startDate: '2026-08-29T23:47:05.000Z',
+      endDate: '2026-08-29T23:48:23.000Z',
+      duration: 78,
+      clips: [
+        {
+          id: '20260830-004705',
+          startDate: '2026-08-29T23:47:05.000Z',
+          endDate: '2026-08-29T23:47:35.000Z',
+          duration: 30,
+          hasThumbnail: true,
+        },
+        {
+          id: '20260830-004735',
+          startDate: '2026-08-29T23:47:35.000Z',
+          endDate: '2026-08-29T23:48:05.000Z',
+          duration: 30,
+          hasThumbnail: true,
+        },
+        {
+          id: '20260830-004805',
+          startDate: '2026-08-29T23:48:05.000Z',
+          endDate: '2026-08-29T23:48:23.000Z',
+          duration: 18,
+          hasThumbnail: false,
+        },
+      ],
+    },
+  ],
   status: {
-    isScanning: false,
-    hasScanned: true,
-    isGeneratingThumbnails: false,
-    isThumbnailBatchRunning: false,
-    scannedAt: 1795884405853,
-    thumbnailsGeneratedAt: 1795884414924,
+    scan: {
+      isRunning: false,
+      nextRunDate: '2026-11-28T16:47:00.000Z',
+      lastRun: {
+        finishDate: '2026-11-28T16:46:45.853Z',
+        addedCount: 3,
+        removedCount: 0,
+        error: null,
+      },
+    },
+    thumbnails: {
+      isRunning: false,
+      isPending: false,
+      nextRunDate: '2026-11-28T16:47:00.000Z',
+      lastRun: {
+        finishDate: '2026-11-28T16:46:54.924Z',
+        generatedCount: 3,
+        error: null,
+      },
+    },
   },
 };
 
@@ -209,13 +239,14 @@ export const openApiDocument = {
     version: packageJson.version,
     description: [
       'The API used by the web app to load its data, which can also be used for other integrations.',
+      'Every date is an ISO 8601 date in UTC, apart from the `date` of a day, which is the day the footage was recorded in the cameras\' local time. The footage times are converted to UTC using the time zone set by the `TZ` environment variable, which must match the time zone the cameras are set to.',
       '> ⚠️ **WARNING** — The API has no authentication, the same as the web app, so it should only be accessible from the local network',
     ].join('\n\n'),
   },
   tags: [
     {
       name: 'Status',
-      description: 'The status of the footage indexing',
+      description: 'The status of the footage scan and thumbnail jobs',
     },
     {
       name: 'Settings',
@@ -231,7 +262,7 @@ export const openApiDocument = {
     },
     {
       name: 'Days',
-      description: 'The events recorded by the cameras each day',
+      description: 'The days that have footage and the events recorded on them',
     },
     {
       name: 'Footage',
@@ -243,10 +274,10 @@ export const openApiDocument = {
       get: {
         tags: ['Status'],
         operationId: 'getStatus',
-        summary: 'Get the status of the footage indexing',
-        description: 'Whether the footage is being scanned or thumbnails are being generated right now, poll this to see when a job has finished. The `scannedAt` and `thumbnailsGeneratedAt` timestamps, in milliseconds, are when each job last finished.',
+        summary: 'Get the status of the footage scan and thumbnail jobs',
+        description: 'Whether each job is running right now, when it is next due to run and the result of its last run, poll this to see when a job has finished. The `lastRun` of each job is `null` until it has run once since the server started.',
         responses: {
-          200: jsonResponse('The index status', schemaRef('Status'), examples.status),
+          200: jsonResponse('The job status', schemaRef('Status'), examples.status),
         },
       },
     },
@@ -294,9 +325,12 @@ export const openApiDocument = {
         summary: 'Scan the footage straight away',
         description: 'Starts a scan of the footage, followed by generating thumbnails for any new clips, unless a scan is already running. The status is returned straight away rather than waiting for the scan to finish, poll `/api/status` to see when it has.',
         responses: {
-          200: jsonResponse('The index status', schemaRef('Status'), {
+          200: jsonResponse('The job status', schemaRef('Status'), {
             ...examples.status,
-            isScanning: true,
+            scan: {
+              ...examples.status.scan,
+              isRunning: true,
+            },
           }),
         },
       },
@@ -308,10 +342,13 @@ export const openApiDocument = {
         summary: 'Generate the next batch of thumbnails straight away',
         description: `Starts generating thumbnails for the next ${thumbnailBatchSize} clips that do not have one, newest first, unless thumbnails are turned off or a batch is already running. If there are clips waiting for a thumbnail then the status is returned straight away rather than waiting for the batch to finish, poll \`/api/status\` to see when it has.`,
         responses: {
-          200: jsonResponse('The index status', schemaRef('Status'), {
+          200: jsonResponse('The job status', schemaRef('Status'), {
             ...examples.status,
-            isGeneratingThumbnails: true,
-            isThumbnailBatchRunning: true,
+            thumbnails: {
+              ...examples.status.thumbnails,
+              isRunning: true,
+              isPending: true,
+            },
           }),
         },
       },
@@ -386,7 +423,7 @@ export const openApiDocument = {
         tags: ['Cameras'],
         operationId: 'reorderCameras',
         summary: 'Reorder the cameras',
-        description: 'Takes the camera IDs in their new order, which must be unique, and returns every camera in that order. Any cameras that are not given are put after them and keep their current order. This is also the order the cameras are listed in by `/api/cameras` and `/api/days/{day}`, and the order of the timeline lanes in the web app.',
+        description: 'Takes the camera IDs in their new order, which must be unique, and returns every camera in that order. Any cameras that are not given are put after them and keep their current order. This is also the order the cameras are listed in by `/api/cameras`, and the order of the timeline lanes in the web app.',
         requestBody: {
           required: true,
           content: {
@@ -417,42 +454,66 @@ export const openApiDocument = {
         tags: ['Days'],
         operationId: 'getDays',
         summary: 'Get every day that has footage',
-        description: 'Every day that has footage and the total number of events recorded across every camera, sorted by day.',
+        description: 'Every day that has footage, sorted by date, along with the number of events recorded on the day by every camera.',
         responses: {
-          200: jsonResponse('The day summaries', {
+          200: jsonResponse('The days', {
             type: 'array',
-            items: schemaRef('DaySummary'),
+            items: schemaRef('Day'),
           }, examples.days),
         },
       },
     },
-    '/api/days/{day}': {
+    '/api/days/{date}': {
       get: {
         tags: ['Days'],
         operationId: 'getDay',
-        summary: 'Get the events recorded on a single day',
-        description: `The events recorded by every camera on the day, in the order the cameras have been arranged in. Every camera is listed, even if it has no events on the day.\n\nEach event is made up of one or more clips, where each clip starts within ${eventGapTolerance} seconds of the previous clip ending. The \`start\` and \`end\` times are the number of seconds into the day, and the clip \`time\` is used to build the video, thumbnail and download URLs.`,
+        summary: 'Get a single day',
+        description: 'The day along with the number of events recorded on the day by every camera, the events themselves are returned by `/api/days/{date}/events`.',
         parameters: [
-          paramRef('day'),
+          paramRef('date'),
         ],
         responses: {
-          200: jsonResponse('The day', schemaRef('Day'), examples.day),
-          400: errorResponse('The day is invalid', [
-            'Invalid day, expected the YYYYMMDD format',
+          200: jsonResponse('The day', schemaRef('Day'), examples.days[1]),
+          400: errorResponse('The date is invalid', [
+            'Invalid date, expected the YYYY-MM-DD format',
+          ]),
+          404: errorResponse('There is no footage on the day', [
+            'Day not found',
           ]),
         },
       },
     },
-    '/api/video/{cameraId}/{day}/{time}': {
+    '/api/days/{date}/events': {
+      get: {
+        tags: ['Days'],
+        operationId: 'getEvents',
+        summary: 'Get the events recorded on a single day',
+        description: `The events recorded on the day by every camera, or a single camera when \`cameraId\` is given, sorted by the time they start. An empty array is returned when there is no footage on the day.\n\nEach event is made up of one or more clips, where each clip starts within ${eventGapTolerance} seconds of the previous clip ending. Event and clip IDs are only unique within a camera, so use the \`cameraId\` and \`id\` together to tell the events apart.`,
+        parameters: [
+          paramRef('date'),
+          paramRef('cameraIdQuery'),
+        ],
+        responses: {
+          200: jsonResponse('The events', {
+            type: 'array',
+            items: schemaRef('Event'),
+          }, examples.events),
+          400: errorResponse('The date or camera ID is invalid', [
+            'Invalid date, expected the YYYY-MM-DD format',
+            'Invalid camera',
+          ]),
+        },
+      },
+    },
+    '/api/cameras/{cameraId}/clips/{clipId}/video': {
       get: {
         tags: ['Footage'],
-        operationId: 'getVideo',
+        operationId: 'getClipVideo',
         summary: 'Get a single clip video',
         description: 'Streams the clip video file straight from the footage directory, with support for HTTP range requests so the browser can seek within the video.',
         parameters: [
           paramRef('cameraId'),
-          paramRef('day'),
-          paramRef('time'),
+          paramRef('clipId'),
           {
             name: 'Range',
             in: 'header',
@@ -480,7 +541,7 @@ export const openApiDocument = {
               },
             },
           }),
-          400: errorResponse('The camera ID, day or time is invalid', [
+          400: errorResponse('The camera ID or clip ID is invalid', [
             'Invalid clip',
           ]),
           404: errorResponse('The clip was not found', [
@@ -500,20 +561,19 @@ export const openApiDocument = {
         },
       },
     },
-    '/api/thumbnail/{cameraId}/{day}/{time}': {
+    '/api/cameras/{cameraId}/clips/{clipId}/thumbnail': {
       get: {
         tags: ['Footage'],
-        operationId: 'getThumbnail',
+        operationId: 'getClipThumbnail',
         summary: 'Get a single clip thumbnail',
         description: 'The thumbnail is only available once it has been generated, which is when the clip `hasThumbnail` is `true`.',
         parameters: [
           paramRef('cameraId'),
-          paramRef('day'),
-          paramRef('time'),
+          paramRef('clipId'),
         ],
         responses: {
           200: fileResponse('The clip thumbnail', 'image/jpeg'),
-          400: errorResponse('The camera ID, day or time is invalid', [
+          400: errorResponse('The camera ID or clip ID is invalid', [
             'Invalid clip',
           ]),
           404: errorResponse('The thumbnail was not found, or has not been generated yet', [
@@ -522,16 +582,15 @@ export const openApiDocument = {
         },
       },
     },
-    '/api/download/{cameraId}/{day}/{time}': {
+    '/api/cameras/{cameraId}/events/{eventId}/download': {
       get: {
         tags: ['Footage'],
         operationId: 'downloadEvent',
-        summary: 'Download the event that contains a clip',
-        description: 'Downloads the whole event that contains the clip as a single MP4 file, named after the camera and the time the event starts. Events made up of multiple clips are joined together using FFmpeg, so they are only available when FFmpeg is installed.\n\nThe clips are joined without re-encoding, so the download is the same quality as the clips. They are joined before the response starts, so larger events can take a few seconds to respond. Range requests are supported, so requesting `bytes=0-` returns the whole file with its size in the `Content-Range` header.',
+        summary: 'Download an event',
+        description: 'Downloads the whole event as a single MP4 file, named after the camera and the time the event starts in the cameras\' local time. Events made up of multiple clips are joined together using FFmpeg, so they are only available when FFmpeg is installed.\n\nThe clips are joined without re-encoding, so the download is the same quality as the clips. They are joined before the response starts, so larger events can take a few seconds to respond. Range requests are supported, so requesting `bytes=0-` returns the whole file with its size in the `Content-Range` header.',
         parameters: [
           paramRef('cameraId'),
-          paramRef('day'),
-          paramRef('time'),
+          paramRef('eventId'),
         ],
         responses: {
           200: fileResponse('The event video', 'video/mp4', {
@@ -550,10 +609,10 @@ export const openApiDocument = {
               },
             },
           }),
-          400: errorResponse('The camera ID, day or time is invalid', [
-            'Invalid clip',
+          400: errorResponse('The camera ID or event ID is invalid', [
+            'Invalid event',
           ]),
-          404: errorResponse('The event or clip was not found', [
+          404: errorResponse('The event or one of its clips was not found', [
             'Event not found',
             'Clip not found',
           ]),
@@ -570,50 +629,63 @@ export const openApiDocument = {
         name: 'cameraId',
         in: 'path',
         required: true,
-        description: clipParamsSchema.shape.cameraId.description,
-        schema: toJsonSchema(clipParamsSchema.shape.cameraId),
+        description: routeParamsSchema.shape.cameraId.description,
+        schema: toJsonSchema(routeParamsSchema.shape.cameraId),
         example: 'lumi3.a2bec7bc9f18b672',
       },
-      day: {
-        name: 'day',
-        in: 'path',
-        required: true,
-        description: clipParamsSchema.shape.day.description,
-        schema: toJsonSchema(clipParamsSchema.shape.day),
-        example: '20260830',
+      cameraIdQuery: {
+        name: 'cameraId',
+        in: 'query',
+        required: false,
+        description: 'Only return the events recorded by this camera, for example "lumi3.a2bec7bc9f18b672"',
+        schema: toJsonSchema(routeParamsSchema.shape.cameraId),
       },
-      time: {
-        name: 'time',
+      date: {
+        name: 'date',
         in: 'path',
         required: true,
-        description: clipParamsSchema.shape.time.description,
-        schema: toJsonSchema(clipParamsSchema.shape.time),
-        example: '001255',
+        description: routeParamsSchema.shape.date.description,
+        schema: toJsonSchema(routeParamsSchema.shape.date),
+        example: '2026-08-30',
+      },
+      clipId: {
+        name: 'clipId',
+        in: 'path',
+        required: true,
+        description: routeParamsSchema.shape.clipId.description,
+        schema: toJsonSchema(routeParamsSchema.shape.clipId),
+        example: '20260830-001255',
+      },
+      eventId: {
+        name: 'eventId',
+        in: 'path',
+        required: true,
+        description: routeParamsSchema.shape.eventId.description,
+        schema: toJsonSchema(routeParamsSchema.shape.eventId),
+        example: '20260830-001255',
       },
     },
     schemas: {
       Camera: {
         type: 'object',
         description: 'A single camera found in the footage directory',
-        required: ['id'],
+        required: ['id', 'name'],
         properties: {
-          id: toJsonSchema(clipParamsSchema.shape.cameraId),
+          id: toJsonSchema(routeParamsSchema.shape.cameraId),
           name: {
-            type: 'string',
-            description: 'The name assigned to the camera, not included until the camera has been named',
+            type: ['string', 'null'],
+            description: 'The name assigned to the camera, `null` until the camera has been named',
           },
         },
       },
       Clip: {
         type: 'object',
         description: 'A single video file recorded by a camera',
-        required: ['time', 'start', 'duration', 'hasThumbnail'],
+        required: ['id', 'startDate', 'endDate', 'duration', 'hasThumbnail'],
         properties: {
-          time: toJsonSchema(clipParamsSchema.shape.time),
-          start: {
-            type: 'number',
-            description: 'The number of seconds into the day the clip starts',
-          },
+          id: toJsonSchema(routeParamsSchema.shape.clipId),
+          startDate: dateProperty('The date the clip starts'),
+          endDate: dateProperty('The date the clip ends'),
           duration: {
             type: 'number',
             description: 'The length of the clip in seconds',
@@ -626,20 +698,19 @@ export const openApiDocument = {
       },
       Event: {
         type: 'object',
-        description: `One or more clips, where each clip starts within ${eventGapTolerance} seconds of the previous clip ending`,
-        required: ['id', 'start', 'end', 'clips'],
+        description: `One or more clips recorded by a camera, where each clip starts within ${eventGapTolerance} seconds of the previous clip ending`,
+        required: ['id', 'cameraId', 'startDate', 'endDate', 'duration', 'clips'],
         properties: {
           id: {
-            type: 'string',
-            description: 'The day and time of the first clip, for example "20260830-001255"',
+            ...toJsonSchema(routeParamsSchema.shape.eventId),
+            description: 'The ID of the first clip in the event, for example "20260830-001255"',
           },
-          start: {
+          cameraId: toJsonSchema(routeParamsSchema.shape.cameraId),
+          startDate: dateProperty('The date the event starts'),
+          endDate: dateProperty('The date the event ends'),
+          duration: {
             type: 'number',
-            description: 'The number of seconds into the day the event starts',
-          },
-          end: {
-            type: 'number',
-            description: 'The number of seconds into the day the event ends',
+            description: 'The length of the event in seconds, including any gaps between the clips',
           },
           clips: {
             type: 'array',
@@ -648,77 +719,107 @@ export const openApiDocument = {
           },
         },
       },
-      CameraDay: {
-        type: 'object',
-        description: 'The events recorded by a camera on a single day',
-        required: ['cameraId', 'events'],
-        properties: {
-          cameraId: toJsonSchema(clipParamsSchema.shape.cameraId),
-          events: {
-            type: 'array',
-            description: 'The events in the order they were recorded',
-            items: schemaRef('Event'),
-          },
-        },
-      },
       Day: {
         type: 'object',
-        description: 'The events recorded by every camera on a single day',
-        required: ['day', 'cameras'],
+        description: 'A single day that has footage',
+        required: ['date', 'eventCount'],
         properties: {
-          day: toJsonSchema(clipParamsSchema.shape.day),
-          cameras: {
-            type: 'array',
-            description: 'Every camera, in the order they have been arranged in',
-            items: schemaRef('CameraDay'),
+          date: toJsonSchema(routeParamsSchema.shape.date),
+          eventCount: {
+            type: 'integer',
+            description: 'The number of events recorded on the day by every camera',
           },
         },
       },
-      DaySummary: {
+      ScanRun: {
         type: 'object',
-        description: 'A summary of a single day that has footage',
-        required: ['day', 'eventCount'],
+        description: 'The result of the last footage scan',
+        required: ['finishDate', 'addedCount', 'removedCount', 'error'],
         properties: {
-          day: toJsonSchema(clipParamsSchema.shape.day),
-          eventCount: {
+          finishDate: dateProperty('The date the scan finished'),
+          addedCount: {
             type: 'integer',
-            description: 'The total number of events recorded across every camera',
+            description: 'The number of clips added by the scan, `0` if the scan failed',
+          },
+          removedCount: {
+            type: 'integer',
+            description: 'The number of clips removed by the scan, `0` if the scan failed',
+          },
+          error: {
+            type: ['string', 'null'],
+            description: 'The error message if the scan failed',
+          },
+        },
+      },
+      ThumbnailRun: {
+        type: 'object',
+        description: 'The result of the last thumbnail batch',
+        required: ['finishDate', 'generatedCount', 'error'],
+        properties: {
+          finishDate: dateProperty('The date the batch finished'),
+          generatedCount: {
+            type: 'integer',
+            description: 'The number of thumbnails generated by the batch',
+          },
+          error: {
+            type: ['string', 'null'],
+            description: 'The error message if the batch failed, for example when FFmpeg is not installed',
+          },
+        },
+      },
+      ScanStatus: {
+        type: 'object',
+        description: 'The status of the footage scan job',
+        required: ['isRunning', 'nextRunDate', 'lastRun'],
+        properties: {
+          isRunning: {
+            type: 'boolean',
+            description: 'Whether the footage is being scanned right now',
+          },
+          nextRunDate: dateProperty('The date the next scan is due', true),
+          lastRun: {
+            description: 'The result of the last scan, `null` until the first scan has finished',
+            oneOf: [
+              schemaRef('ScanRun'),
+              {
+                type: 'null',
+              },
+            ],
+          },
+        },
+      },
+      ThumbnailStatus: {
+        type: 'object',
+        description: 'The status of the thumbnail job',
+        required: ['isRunning', 'isPending', 'nextRunDate', 'lastRun'],
+        properties: {
+          isRunning: {
+            type: 'boolean',
+            description: 'Whether a batch of thumbnails is being generated right now',
+          },
+          isPending: {
+            type: 'boolean',
+            description: 'Whether there are clips waiting for a thumbnail, stays `true` between batches',
+          },
+          nextRunDate: dateProperty('The date the next batch is due, `null` while thumbnails are turned off', true),
+          lastRun: {
+            description: 'The result of the last batch, `null` until the first batch has finished',
+            oneOf: [
+              schemaRef('ThumbnailRun'),
+              {
+                type: 'null',
+              },
+            ],
           },
         },
       },
       Status: {
         type: 'object',
-        description: 'The status of the footage indexing',
-        required: ['isScanning', 'hasScanned', 'isGeneratingThumbnails', 'isThumbnailBatchRunning'],
+        description: 'The status of the footage scan and thumbnail jobs',
+        required: ['scan', 'thumbnails'],
         properties: {
-          isScanning: {
-            type: 'boolean',
-            description: 'Whether the footage is being scanned right now',
-          },
-          hasScanned: {
-            type: 'boolean',
-            description: 'Whether the footage has been scanned since the server started',
-          },
-          isGeneratingThumbnails: {
-            type: 'boolean',
-            description: 'Whether there are clips waiting for a thumbnail, stays `true` between batches',
-          },
-          isThumbnailBatchRunning: {
-            type: 'boolean',
-            description: 'Whether a batch of thumbnails is being generated right now',
-          },
-          scannedAt: {
-            type: 'integer',
-            description: 'The timestamp, in milliseconds, the last scan finished',
-          },
-          thumbnailsGeneratedAt: {
-            type: 'integer',
-            description: 'The timestamp, in milliseconds, the last thumbnail batch finished',
-          },
-          error: {
-            type: 'string',
-            description: 'The error message if the last scan failed',
-          },
+          scan: schemaRef('ScanStatus'),
+          thumbnails: schemaRef('ThumbnailStatus'),
         },
       },
       Settings: toJsonSchema(settingsSchema),

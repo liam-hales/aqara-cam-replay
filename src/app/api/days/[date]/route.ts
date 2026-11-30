@@ -1,4 +1,4 @@
-import { clipParamsSchema } from '../../../../schemas';
+import { routeParamsSchema } from '../../../../schemas';
 import { getDay } from '../../../../server/services';
 import { errorResponse } from '../../../../server/helpers';
 import { DayRouteContext } from '../../types';
@@ -6,24 +6,30 @@ import { DayRouteContext } from '../../types';
 /**
  * The schema used to validate the day params
  */
-const paramsSchema = clipParamsSchema.pick({
-  day: true,
+const paramsSchema = routeParamsSchema.pick({
+  date: true,
 });
 
 /**
- * Used to get the events recorded by
- * every camera on a single day
+ * Used to get a single day that has footage, including the
+ * number of events recorded on the day by every camera
  *
  * @param _request The request
  * @param context The route context
- * @returns The day data response
+ * @returns The day response
  */
 export const GET = async (_request: Request, context: DayRouteContext): Promise<Response> => {
   const result = paramsSchema.safeParse(await context.params);
 
   if (result.success === false) {
-    return errorResponse('Invalid day, expected the YYYYMMDD format', 400);
+    return errorResponse('Invalid date, expected the YYYY-MM-DD format', 400);
   }
 
-  return Response.json(await getDay(result.data.day));
+  const day = await getDay(result.data.date);
+
+  if (day == null) {
+    return errorResponse('Day not found', 404);
+  }
+
+  return Response.json(day);
 };

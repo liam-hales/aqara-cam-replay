@@ -1,47 +1,23 @@
-import { dbFind } from '../helpers';
+import { createDay, dbFind } from '../helpers';
 import { ClipEntity } from '../types';
-import { DaySummary } from '../../types';
-import { groupEvents } from '../../helpers';
+import { Day } from '../../types';
 
 /**
- * Used to get a summary of every day that has footage,
- * including the total number of events across all cameras
+ * Used to get every day that has footage, including the
+ * number of events recorded on each day by every camera
  *
- * @returns The day summaries sorted by day
+ * @returns The days sorted by date
  */
-const getDays = async (): Promise<DaySummary[]> => {
+const getDays = async (): Promise<Day[]> => {
   const clips = await dbFind<ClipEntity>({
     collectionName: 'clips',
   });
 
-  // Group the clips by day and camera so the
-  // events can be counted for each camera
-  const groups = clips.reduce<Map<string, ClipEntity[]>>((map, clip) => {
-    const key = `${clip.day}/${clip.cameraId}`;
-    const group = map.get(key) ?? [];
+  const clipsByDay = Map.groupBy(clips, (clip) => clip.day);
 
-    group.push(clip);
-    map.set(key, group);
-
-    return map;
-  }, new Map());
-
-  const counts = [...groups.entries()].reduce<Map<string, number>>((map, [key, group]) => {
-    const [day] = key.split('/');
-    const events = groupEvents(day, group);
-
-    map.set(day, (map.get(day) ?? 0) + events.length);
-    return map;
-  }, new Map());
-
-  return [...counts.entries()]
-    .map(([day, eventCount]) => {
-      return {
-        day: day,
-        eventCount: eventCount,
-      };
-    })
-    .sort((first, second) => first.day.localeCompare(second.day));
+  return [...clipsByDay.entries()]
+    .toSorted(([first], [second]) => first.localeCompare(second))
+    .map(([day, dayClips]) => createDay(day, dayClips));
 };
 
 export default getDays;

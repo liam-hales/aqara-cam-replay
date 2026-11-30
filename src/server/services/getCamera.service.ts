@@ -24,7 +24,7 @@ const getCamera = async (cameraId: string): Promise<Camera | undefined> => {
 
   return {
     id: camera.cameraId,
-    name: camera.name,
+    name: camera.name ?? null,
   };
 };
 

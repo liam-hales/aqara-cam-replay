@@ -20,11 +20,12 @@ type Props = BaseProps;
  */
 const EmptyState: FunctionComponent<Props> = ({ className }): ReactElement<Props> => {
   const { status } = usePlayer();
+  const error = status.scan.lastRun?.error;
 
   return (
     <div className={`${className ?? ''} flex flex-col items-center justify-center gap-y-3 border border-solid border-divider rounded-2xl px-6 text-center`}>
       {
-        (status.error != null)
+        (error != null)
           ? (
               <>
                 <TriangleAlert
@@ -35,11 +36,11 @@ const EmptyState: FunctionComponent<Props> = ({ className }): ReactElement<Props
                   Unable to read the footage
                 </h2>
                 <code className="max-w-160 text-content-error text-xs font-mono bg-surface-error border border-solid border-outline-error rounded-lg px-3 py-2">
-                  {status.error}
+                  {error}
                 </code>
               </>
             )
-          : (status.hasScanned === false)
+          : (status.scan.lastRun == null)
               ? (
                   <Loader status="loading">
                     Scanning footage, this can take a few minutes the first time

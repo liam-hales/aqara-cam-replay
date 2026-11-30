@@ -13,7 +13,7 @@ const getCameras = async (): Promise<Camera[]> => {
   return cameras.map((camera) => {
     return {
       id: camera.cameraId,
-      name: camera.name,
+      name: camera.name ?? null,
     };
   });
 };

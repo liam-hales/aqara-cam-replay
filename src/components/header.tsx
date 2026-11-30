@@ -3,7 +3,7 @@
 import { FunctionComponent, ReactElement } from 'react';
 import { Loader, SettingsButton } from './';
 import { usePlayer } from '../hooks';
-import { BaseProps, IndexStatus } from '../types';
+import { BaseProps, JobStatus } from '../types';
 import { LoaderStatus } from './types';
 
 /**
@@ -24,25 +24,25 @@ interface StatusDisplay {
  * Used to get the loader status and text to show for the
  * status, the footage scan takes priority over the thumbnails
  *
- * @param status The index status
+ * @param status The job status
  * @returns The loader status and text
  */
-const getStatusDisplay = (status: IndexStatus): StatusDisplay => {
-  if (status.isScanning === true) {
+const getStatusDisplay = (status: JobStatus): StatusDisplay => {
+  if (status.scan.isRunning === true) {
     return {
       loaderStatus: 'loading',
       text: 'Scanning footage',
     };
   }
 
-  if (status.isGeneratingThumbnails === true) {
+  if (status.thumbnails.isPending === true) {
     return {
       loaderStatus: 'loading',
       text: 'Generating thumbnails',
     };
   }
 
-  if (status.error != null) {
+  if (status.scan.lastRun?.error != null) {
     return {
       loaderStatus: 'error',
       text: 'Footage scan failed',
